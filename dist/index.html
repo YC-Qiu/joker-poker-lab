@@ -16,14 +16,13 @@
 <div class="primary">
 <section id="panel-hand" class="panel tab-panel" aria-labelledby="hand-title">
 <div class="section-heading"><div><p class="eyebrow">YOUR HAND</p><h2 id="hand-title">输入当前手牌</h2></div><span id="hand-count" class="tiny-tag">0 / 5</span></div>
-<p class="muted">点选卡位，填入机器发出的 5 张牌。</p>
 <div id="hand" class="hand-row"></div>
 <div class="hand-actions"><button id="sample" class="text-button">试试示例牌</button><button id="clear" class="text-button secondary">清空手牌</button></div>
 <div class="rule-strip"><span id="game-name">JOKER POKER</span><span id="rule-label">K 对起付 · 换牌一次</span><button id="edit-settings" class="text-button">修改赔率</button></div>
 <button id="calculate" class="primary-button" disabled>选满 5 张牌后计算</button>
 <div id="progress-area" hidden><div class="progress-track"><div id="progress-bar"></div></div><p id="progress-label" role="status">正在枚举补牌…</p><button id="cancel" class="text-button">取消计算</button></div>
 <p id="message" class="message" role="status" aria-live="polite"></p>
-<div class="tip"><span class="tip-icon">?</span><p id="rule-tip">鬼牌可以代替任意点数与花色。弃掉的牌不会重新抽到；所有补牌按等概率计算。</p></div>
+<details class="rule-details"><summary>玩法说明</summary><p id="rule-tip">鬼牌可以代替任意点数与花色。弃掉的牌不会重新抽到；所有补牌按等概率计算。</p></details>
 </section>
 <section id="panel-settings" class="panel tab-panel" hidden aria-labelledby="settings-title">
 <div class="section-heading"><div><p class="eyebrow">PAY TABLE</p><h2 id="settings-title">玩法与赔率</h2></div><span class="tiny-tag">本机保存</span></div>
@@ -52,6 +51,6 @@
 </main>
 <footer><span>JOKER LAB <span class="muted">/ v1.2</span></span></footer>
 </div>
-<dialog id="card-dialog" aria-labelledby="picker-title"><div class="dialog-header"><div><p class="eyebrow">PICK A CARD</p><h2 id="picker-title">选择第 1 张牌</h2></div><button id="close-picker" class="icon-button" aria-label="关闭选牌">×</button></div><div id="suit-tabs" class="suit-tabs" role="group" aria-label="花色筛选"></div><div id="card-grid" class="card-grid"></div><button id="pick-joker" class="joker-button">★ JOKER · 万能鬼牌</button><p class="muted small">已选的牌会变暗。点选后自动进入下一个空位。</p></dialog>
+<dialog id="card-dialog" aria-labelledby="picker-title"><div class="dialog-header"><div><p class="eyebrow">PICK A CARD</p><h2 id="picker-title">选择第 1 张牌</h2></div><button id="close-picker" class="icon-button" aria-label="关闭选牌">×</button></div><div id="suit-tabs" class="suit-tabs" role="group" aria-label="花色筛选"></div><div id="card-grid" class="card-grid"></div><button id="pick-joker" class="joker-button">★ JOKER · 万能鬼牌</button></dialog>
 <script type="module" src="app.js"></script>
 </body></html>

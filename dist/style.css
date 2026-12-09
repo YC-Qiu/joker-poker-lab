@@ -10,3 +10,4 @@
 
 /* Keep the game selector spaced below the compact header. */
 main{padding-top:24px}
+.rule-details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.875rem}.rule-details summary{cursor:pointer;color:var(--gold);min-height:44px;display:list-item;align-content:center}.rule-details p{padding:8px 0;line-height:1.8}

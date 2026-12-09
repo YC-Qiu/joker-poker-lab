@@ -1,5 +1,32 @@
+# Dependencies and caches
 node_modules/
+.npm/
+.cache/
+coverage/
+
+# Local environment
+.env
+.env.*
+!.env.example
+*.local
+
+# Logs and temporary output
 *.log
-.DS_Store
+*.tmp
+*.bak
+*.swp
+*.swo
 .sites/
+.sites-archive-*/
+.openai/.hosting-*/
+.work/
 release/
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep dist/ (application source) and docs/screenshots/ in Git.
