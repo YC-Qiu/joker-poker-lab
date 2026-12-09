@@ -27,11 +27,10 @@
 </section>
 <section id="panel-settings" class="panel tab-panel" hidden aria-labelledby="settings-title">
 <div class="section-heading"><div><p class="eyebrow">PAY TABLE</p><h2 id="settings-title">玩法与赔率</h2></div><span class="tiny-tag">本机保存</span></div>
-<p class="muted">请按机器当前下注档位填写。下方默认值为示例，并不代表你的机器。</p>
 <form id="settings-form">
 <p id="game-rule" class="game-rule"></p>
 <div class="settings-grid"><label id="pair-setting">最低起付对子<select id="min-pair"><option value="13">K 对或 A 对</option><option value="14">仅 A 对</option><option value="12">Q 对及以上</option><option value="11">J 对及以上</option><option value="15">两对起付</option></select></label><label>本局下注（筹码）<input id="stake" type="number" min="0.000001" max="1000000000" step="any" inputmode="decimal" required></label></div>
-<div class="payout-help"><strong>赔率 = 总返还 ÷ 本局下注，包含本金</strong><p>例如下注 5、中奖共返还 100，填写 20；只返还本金填写 1。满注大奖请换算后填写。</p></div>
+<div class="payout-help"><strong>赔率 = 总返还 ÷ 本局下注，包含本金</strong></div>
 <div class="pay-head"><span>最终牌型</span><span>返还倍数</span></div><div id="pay-table"></div>
 <p class="muted small">牌型按表中规则优先级结算，每手只计一个最高牌型，换牌一次。不含翻倍、连局倍率或累积奖励机制。示例赔率不代表你的机器。</p>
 <p id="settings-message" class="message" role="status"></p><button class="primary-button" type="submit">保存并应用</button><button id="reset-settings" class="text-button reset-button" type="button">恢复示例赔率</button>
