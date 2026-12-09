@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102c27"><meta name="description" content="像素风视频扑克留牌计算器，支持 Joker Poker、Jacks or Better、Bonus Poker、Double Bonus、Double Double Bonus 与 Deuces Wild。自定义赔率，比较全部 32 种方案。">
+<title>Joker Lab</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+<header class="masthead"><a class="brand" href="#hand" aria-label="Joker Lab 首页"><img src="icon.svg" width="42" height="42" alt=""><span>JOKER<span class="brand-accent"> LAB</span></span></a><span id="deck-label" class="chip">53 张牌 · 1 张鬼牌</span></header>
+<main>
+<div class="game-picker"><label for="game-select">选择玩法</label><select id="game-select" aria-label="选择玩法"><option value="joker">Joker Poker · 一张鬼牌</option></select></div>
+<nav class="tabs" aria-label="主导航"><button data-tab="hand" class="active">♠ 手牌</button><button data-tab="settings">▦ 赔率</button><button data-tab="results">▥ 结果<span id="result-badge" hidden>32</span></button></nav>
+<div class="workspace">
+<div class="primary">
+<section id="panel-hand" class="panel tab-panel" aria-labelledby="hand-title">
+<div class="section-heading"><div><p class="eyebrow">YOUR HAND</p><h2 id="hand-title">输入当前手牌</h2></div><span id="hand-count" class="tiny-tag">0 / 5</span></div>
+<p class="muted">点选卡位，填入机器发出的 5 张牌。</p>
+<div id="hand" class="hand-row"></div>
+<div class="hand-actions"><button id="sample" class="text-button">试试示例牌</button><button id="clear" class="text-button secondary">清空手牌</button></div>
+<div class="rule-strip"><span id="game-name">JOKER POKER</span><span id="rule-label">K 对起付 · 换牌一次</span><button id="edit-settings" class="text-button">修改赔率</button></div>
+<button id="calculate" class="primary-button" disabled>选满 5 张牌后计算</button>
+<div id="progress-area" hidden><div class="progress-track"><div id="progress-bar"></div></div><p id="progress-label" role="status">正在枚举补牌…</p><button id="cancel" class="text-button">取消计算</button></div>
+<p id="message" class="message" role="status" aria-live="polite"></p>
+<div class="tip"><span class="tip-icon">?</span><p id="rule-tip">鬼牌可以代替任意点数与花色。弃掉的牌不会重新抽到；所有补牌按等概率计算。</p></div>
+</section>
+<section id="panel-settings" class="panel tab-panel" hidden aria-labelledby="settings-title">
+<div class="section-heading"><div><p class="eyebrow">PAY TABLE</p><h2 id="settings-title">玩法与赔率</h2></div><span class="tiny-tag">本机保存</span></div>
+<form id="settings-form">
+<p id="game-rule" class="game-rule"></p>
+<div class="settings-grid"><label id="pair-setting">最低起付对子<select id="min-pair"><option value="13">K 对或 A 对</option><option value="14">仅 A 对</option><option value="12">Q 对及以上</option><option value="11">J 对及以上</option><option value="15">两对起付</option></select></label><label>本局下注（筹码）<input id="stake" type="number" min="0.000001" max="1000000000" step="any" inputmode="decimal" required></label></div>
+<div class="payout-help"><strong>赔率 = 总返还 ÷ 本局下注，包含本金</strong></div>
+<div class="pay-head"><span>最终牌型</span><span>返还倍数</span></div><div id="pay-table"></div>
+<p class="muted small">牌型按表中规则优先级结算，每手只计一个最高牌型，换牌一次。不含翻倍、连局倍率或累积奖励机制。示例赔率不代表你的机器。</p>
+<p id="settings-message" class="message" role="status"></p><button class="primary-button" type="submit">保存并应用</button><button id="reset-settings" class="text-button reset-button" type="button">恢复示例赔率</button>
+</form>
+</section>
+<section id="panel-results" class="tab-panel" hidden aria-labelledby="results-title">
+<div id="empty-results" class="panel empty-state"><span class="empty-icon">♧</span><h2>先来一手牌</h2><p class="muted">选好手牌后，这里会显示全部 32 种留牌方案。</p><button id="back-hand" class="primary-button">输入手牌</button></div>
+<div id="filled-results" hidden>
+<div class="section-heading result-heading"><div><p class="eyebrow">STRATEGY LAB</p><h2 id="results-title">找到这手牌的最优解</h2></div><button id="change-hand" class="text-button">换一手</button></div>
+<div class="sort-controls" role="group" aria-label="排序目标"><button data-metric="net" class="active" aria-pressed="true">期望净收益</button><button data-metric="hit" aria-pressed="false">中奖概率</button><button data-metric="profit" aria-pressed="false">净盈利概率</button></div>
+<div class="display-control"><label for="display-mode">指标显示</label><select id="display-mode"><option value="all">全部指标</option><option value="focused">仅排序指标</option></select></div>
+<div class="panel best-panel"><div class="recommendation-label"><span>★ 最佳留牌</span><span id="tie-label"></span></div><div id="best-hand" class="hand-row result-hand"></div><h3 id="hold-summary"></h3><div id="best-stats" class="stats"></div><details class="distribution"><summary>查看最终牌型概率</summary><div id="distribution"></div></details></div>
+<div class="section-heading alternatives-title"><h3>其他留牌方案</h3></div><div id="alternatives"></div><button id="show-all" class="outline-button">展开全部 32 种方案</button><p id="calculation-meta" class="muted small"></p>
+</div>
+</section>
+</div>
+<aside class="sidebar"><div class="panel guide"><p class="eyebrow">KNOW YOUR NUMBERS</p><h2>赢一手，与赢更多</h2><div class="guide-item"><span class="guide-mark gold">Σ</span><div><h3>期望净收益 · 默认推荐</h3><p>各种可能返还金额的加权平均，减去本局下注。数值越高，平均收益越高；负数表示平均亏损。</p></div></div><div class="guide-item"><span class="guide-mark mint">%</span><div><h3>中奖概率</h3><p>得到任何非零赔付的机会，包含只返还本金的情况。</p></div></div><div class="guide-item"><span class="guide-mark pink">+</span><div><h3>净盈利概率</h3><p>本手赔付超过下注的机会。它表示赚钱的机会，不表示平均能赚多少。</p></div></div><div class="guide-foot">完整比较 32 种留牌方式</div></div></aside>
+</div>
+</main>
+<footer><span>JOKER LAB <span class="muted">/ v1.2</span></span></footer>
+</div>
+<dialog id="card-dialog" aria-labelledby="picker-title"><div class="dialog-header"><div><p class="eyebrow">PICK A CARD</p><h2 id="picker-title">选择第 1 张牌</h2></div><button id="close-picker" class="icon-button" aria-label="关闭选牌">×</button></div><div id="suit-tabs" class="suit-tabs" role="group" aria-label="花色筛选"></div><div id="card-grid" class="card-grid"></div><button id="pick-joker" class="joker-button">★ JOKER · 万能鬼牌</button><p class="muted small">已选的牌会变暗。点选后自动进入下一个空位。</p></dialog>
+<script type="module" src="app.js"></script>
+</body></html>
