@@ -4,7 +4,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],SUITS=['♠','♥','♣','♦'];
 const SUIT_NAMES=['黑桃','红桃','梅花','方块'];
 const KEY='joker-lab-v2';
-let currentGame='joker',profiles={},hand=Array(5).fill(null),hist=null,worker=null,metric='ev',display='all',expanded=false,pickerIndex=0,pickerSuit=0,elapsed=0;
+let currentGame='joker',profiles={},hand=Array(5).fill(null),hist=null,worker=null,metric='net',display='all',expanded=false,pickerIndex=0,pickerSuit=0,elapsed=0;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Object.hasOwn(GAMES,saved.game)){currentGame=saved.game;if(saved.profiles&&typeof saved.profiles==='object')profiles=saved.profiles;}}catch{}
 const game=()=>GAMES[currentGame];
 const defaults=()=>({pays:[...game().pays],minPair:game().minPair,stake:1});
@@ -16,7 +16,7 @@ const pct=n=>(100*n).toFixed(4)+'%';
 const cardName=c=>c===52?'鬼牌':SUITS[Math.floor(c/13)]+RANKS[c%13];
 const longName=c=>c===52?'万能鬼牌':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
 const pairLabel=()=>currentGame==='deuces'?'三条起付':config.minPair===15?'两对起付':RANKS[config.minPair-2]+' 对起付';
-const metricName=()=>({ev:'平均回报',hit:'中奖概率',profit:'净盈利概率'})[metric];
+const metricName=()=>({net:'期望净收益',hit:'中奖概率',profit:'净盈利概率'})[metric];
 function suitSvg(c){
   const paths=['M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z','M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z','M6 1h4v2h2v4h-2v2h3V7h2v6h-2v1H9v-3H7v3H3v-1H1V7h2v2h3V7H4V3h2z M7 11h2v3h2v1H5v-1h2z','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'];
   const path=c===52?'M1 3h3v3h3V1h2v5h3V3h3v9h-2v3H3v-3H1z M5 8h2v2H5zm4 0h2v2H9z':paths[Math.floor(c/13)];
@@ -103,9 +103,9 @@ function fail(message){stop();$('#message').textContent=message;$('#message').cl
 function holdText(mask){const names=hand.filter((_,i)=>mask&(1<<i)).map(cardName);return names.length===0?'全部换掉':names.length===5?'保留全部 5 张':'保留 '+names.join(' ');}
 function metricsHtml(r){
   const cells=[];
-  if(display==='all'||metric==='ev'){
-    cells.push(`<div class="stat"><label>平均返还 / 下注</label><strong>${fmt(r.ev)} ×</strong><small>平均返还 ${fmt(r.ev*config.stake)} 筹码</small></div>`);
+  if(display==='all'||metric==='net'){
     cells.push(`<div class="stat"><label>期望净收益</label><strong>${r.net>=0?'+':''}${fmt(r.net*config.stake)}</strong><small>筹码 · 已扣除本局下注 ${fmt(config.stake)}</small></div>`);
+    if(display==='all')cells.push(`<div class="stat"><label>平均返还 / 下注</label><strong>${fmt(r.ev)} ×</strong><small>平均返还 ${fmt(r.ev*config.stake)} 筹码</small></div>`);
   }
   if(display==='all'||metric==='hit')cells.push(`<div class="stat"><label>中奖概率</label><strong>${pct(r.hit)}</strong><small>含返还本金的情况</small></div>`);
   if(display==='all'||metric==='profit')cells.push(`<div class="stat"><label>净盈利概率</label><strong>${pct(r.profit)}</strong><small>返还超过本局下注</small></div>`);
@@ -122,14 +122,15 @@ function renderResults(){
   $('#best-stats').innerHTML=metricsHtml(best);
   const held=hand.filter((_,i)=>best.mask&(1<<i)).length;
   let explanation=`保留 ${held} 张、换掉 ${5-held} 张，在 ${fmt(best.total,0)} 种等概率补牌结果中，这个方案的${metricName()}最高。`;
-  if(ties>1)explanation+='当前目标存在并列，优先展示平均回报更高的方案。';
-  else if(metric==='ev')explanation+=`比第二名每下注 1 筹码平均多返还 ${fmt(best.ev-second.ev,6)} 筹码。`;
+  if(ties>1)explanation+='当前目标存在并列，优先展示期望净收益更高的方案。';
+  else if(metric==='net')explanation+=`按本局下注 ${fmt(config.stake)} 筹码计算，比第二名的期望净收益高 ${fmt((best.net-second.net)*config.stake,6)} 筹码。`;
   else explanation+=`比第二名高 ${((best[metric]-second[metric])*100).toFixed(4)} 个百分点。`;
   $('#reason').textContent=explanation;
   $('#distribution').innerHTML=best.hist.map((n,i)=>`<div class="prob-row"><span>${game().categories[i]}${config.pays[i]===0&&i!==config.pays.length-1?'（不赔付）':''}</span><span>${pct(n/best.total)}</span></div>`).join('');
   $('#alternatives').innerHTML=list.slice(1,expanded?32:4).map((r,i)=>{
     const lines=[];
-    if(display==='all'||metric==='ev')lines.push(`平均返还 <strong>${fmt(r.ev)}×</strong>`);
+    if(display==='all'||metric==='net')lines.push(`期望净收益 <strong>${r.net>=0?'+':''}${fmt(r.net*config.stake)} 筹码</strong>`);
+    if(display==='all')lines.push(`平均返还 <strong>${fmt(r.ev)}×</strong>`);
     if(display==='all'||metric==='hit')lines.push(`中奖 <strong>${pct(r.hit)}</strong>`);
     if(display==='all'||metric==='profit')lines.push(`净盈利 <strong>${pct(r.profit)}</strong>`);
     return `<article class="alternative"><div class="alternative-head"><span class="alternative-rank">${String(i+2).padStart(2,'0')}</span><span class="alternative-title">${holdText(r.mask)}</span></div><div class="alternative-metrics">${lines.map(s=>`<span>${s}</span>`).join('')}</div></article>`;

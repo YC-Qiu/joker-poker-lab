@@ -40,8 +40,59 @@ test('full enumeration counts, known one-card draw and ranking',()=>{
   assert.equal(results[31].total,1);assert.equal(results[31].hist[11],1);
   const scored=score(results,DEFAULT_PAYS);
   for(const r of scored){assert(r.hit>=r.profit);assert(r.hit>=0&&r.hit<=1);assert(r.ev>=0);}
-  for(const metric of ['ev','hit','profit']){const sorted=ranked(scored,metric);for(let i=1;i<32;i++)assert(sorted[i-1][metric]>=sorted[i][metric]);}
+  for(const metric of ['net','ev','hit','profit']){const sorted=ranked(scored,metric);for(let i=1;i<32;i++)assert(sorted[i-1][metric]>=sorted[i][metric]);}
   const zero=score(results,Array(12).fill(0));assert(zero.every(r=>r.ev===0&&r.hit===0&&r.profit===0));
+});
+test('Double Bonus and Double Double Bonus classify every quad rank and kicker',()=>{
+  const db=makeEvaluator(11,'doubleBonus'),ddb=makeEvaluator(11,'doubleDoubleBonus');
+  for(let rank=2;rank<=14;rank++)for(let kicker=2;kicker<=14;kicker++){
+    if(rank===kicker)continue;
+    for(let suit=0;suit<4;suit++){
+      const hand=[c(rank),c(rank,1),c(rank,2),c(rank,3),c(kicker,suit)];
+      const dbPay=rank===14?160:rank<=4?80:50;
+      const ddbPay=rank===14?(kicker<=4?400:160):rank<=4?(kicker===14||kicker<=4?160:80):50;
+      assert.equal(GAMES.doubleBonus.pays[db(hand)],dbPay);
+      assert.equal(GAMES.doubleDoubleBonus.pays[ddb(hand)],ddbPay);
+      assert.equal(ddb([...hand].reverse()),ddb(hand));
+    }
+  }
+});
+test('both new variants match full-deck category counts, including kicker splits',()=>{
+  const expected={
+    doubleBonus:[4,36,48,144,432,3744,5108,10200,54912,123552,337920,2062860],
+    doubleDoubleBonus:[4,36,12,36,36,108,432,3744,5108,10200,54912,123552,337920,2062860]
+  };
+  for(const id of Object.keys(expected)){
+    const def=GAMES[id],results=enumerate(def.sample,11,()=>{},id),counts=Array(def.pays.length).fill(0);
+    for(const r of results){
+      assert.equal(r.hist.reduce((a,b)=>a+b),r.total);
+      assert.equal(r.total,choose(47,5-r.mask.toString(2).replaceAll('0','').length));
+      r.hist.forEach((n,i)=>counts[i]+=n);
+    }
+    assert.deepEqual(counts,expected[id]);
+    assert.throws(()=>validateHand([0,1,2,3,52],id));
+    const list=score(results,def.pays);assert(list.every(r=>Number.isFinite(r.net)&&r.hit>=r.profit));
+  }
+});
+test('DDB four aces discard a high kicker for EV, but retain a bonus kicker',()=>{
+  const def=GAMES.doubleDoubleBonus,hand=[c(14),c(14,1),c(14,2),c(14,3),c(9)];
+  const scored=score(enumerate(hand,11,()=>{},'doubleDoubleBonus'),def.pays);
+  const draw=scored.find(r=>r.mask===15),stand=scored.find(r=>r.mask===31);
+  assert.equal(draw.hist[2],12);assert.equal(draw.hist[4],35);
+  assert.equal(draw.ev,(12*400+35*160)/47);assert.equal(stand.ev,160);
+  assert.equal(ranked(scored)[0].mask,15);
+  assert.equal(draw.profit,stand.profit);
+  const bonusHand=[...hand.slice(0,4),c(2)];
+  const bonusResults=score(enumerate(bonusHand,11,()=>{},'doubleDoubleBonus'),def.pays);
+  assert.equal(ranked(bonusResults)[0].mask,31);
+  assert.equal(ranked(bonusResults)[0].net,399);
+});
+test('default ranking maximizes expected profit even when win chance is lower',()=>{
+  const results=score([{mask:1,hist:[10,0,0,0,0,0,0,0,0,90],total:100},{mask:2,hist:[0,60,0,0,0,0,0,0,0,40],total:100}],[20,2,0,0,0,0,0,0,0,0]);
+  assert.equal(ranked(results)[0].mask,1);
+  assert.equal(ranked(results,'profit')[0].mask,2);
+  assert.equal(ranked(results,'hit')[0].mask,2);
+  assert.deepEqual(ranked(results).map(r=>r.mask),ranked(results,'ev').map(r=>r.mask));
 });
 test('bad hand and payout input rejected',()=>{
   for(const hand of [[0,0,1,2,3],[1,2,3,4,53],[1,2,3,4],[-1,1,2,3,4]])assert.throws(()=>validateHand(hand));

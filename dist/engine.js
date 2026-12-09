@@ -13,7 +13,7 @@ export function makeEvaluator(minPair=13,game='joker') {
   if(![11,12,13,14,15].includes(minPair)) throw Error('不支持的高对门槛。');
   const counts=new Uint8Array(13);
   const isDeuces=game==='deuces';
-  const jacksMap=[0,-1,-1,1,2,3,4,5,6,7,8,9],bonusMap=[0,-1,-1,1,-1,5,6,7,8,9,10,11];
+  const jacksMap=[0,-1,-1,1,2,3,4,5,6,7,8,9],bonusMap=[0,-1,-1,1,-1,5,6,7,8,9,10,11],doubleDoubleMap=[0,-1,-1,1,-1,7,8,9,10,11,12,13];
   return cards=>{
     counts.fill(0);
     let wild=0,bits=0,suit=-1,flush=true,max=0,pairs=0,distinct=0,pairRank=0,quadRank=0;
@@ -50,7 +50,14 @@ export function makeEvaluator(minPair=13,game='joker') {
     else if(!wild&&pairs===1&&pairRank>=minPair)category=10;
     else if(wild&&minPair<=14)for(let r=minPair-2;r<13;r++)if(counts[r]){category=10;break;}
     if(game==='jacks')return jacksMap[category];
-    if(game==='bonus')return category===4?(quadRank===14?2:quadRank<=4?3:4):bonusMap[category];
+    if(game==='bonus'||game==='doubleBonus')return category===4?(quadRank===14?2:quadRank<=4?3:4):bonusMap[category];
+    if(game==='doubleDoubleBonus'){
+      if(category!==4)return doubleDoubleMap[category];
+      let kicker=0;for(let r=0;r<13;r++)if(counts[r]===1){kicker=r+2;break;}
+      if(quadRank===14)return kicker<=4?2:4;
+      if(quadRank<=4)return kicker===14||kicker<=4?3:5;
+      return 6;
+    }
     return category;
   };
 }
@@ -72,7 +79,7 @@ export function enumerate(hand,minPair=13,onProgress=()=>{},game='joker') {
   return results;
 }
 export function score(results,pays) {
-  if(!Array.isArray(pays)||![10,11,12].includes(pays.length)||pays.some(p=>!Number.isFinite(p)||p<0||p>1e9)||pays.at(-1)!==0||results.some(r=>r.hist.length!==pays.length))throw Error('赔率必须与当前玩法对应，且是 0 到 10 亿的数字；未中奖赔付为 0。');
+  if(!Array.isArray(pays)||![10,11,12,14].includes(pays.length)||pays.some(p=>!Number.isFinite(p)||p<0||p>1e9)||pays.at(-1)!==0||results.some(r=>r.hist.length!==pays.length))throw Error('赔率必须与当前玩法对应，且是 0 到 10 亿的数字；未中奖赔付为 0。');
   return results.map(r=>{
     let returned=0,hit=0,profit=0;
     r.hist.forEach((n,i)=>{returned+=n*pays[i];if(pays[i]>0)hit+=n;if(pays[i]>1)profit+=n;});
@@ -80,7 +87,7 @@ export function score(results,pays) {
     return {...r,ev,net:ev-1,hit:hit/r.total,profit:profit/r.total};
   });
 }
-export function ranked(results,metric='ev') {
-  if(!['ev','hit','profit'].includes(metric))throw Error('未知排序方式。');
+export function ranked(results,metric='net') {
+  if(!['net','ev','hit','profit'].includes(metric))throw Error('未知排序方式。');
   return [...results].sort((a,b)=>b[metric]-a[metric]||b.ev-a.ev||b.hit-a.hit||a.mask-b.mask);
 }
