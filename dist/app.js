@@ -104,8 +104,8 @@ function holdText(mask){const names=hand.filter((_,i)=>mask&(1<<i)).map(cardName
 function metricsHtml(r){
   const cells=[];
   if(display==='all'||metric==='net'){
-    cells.push(`<div class="stat"><label>期望净收益</label><strong>${r.net>=0?'+':''}${fmt(r.net*config.stake)}</strong><small>筹码 · 已扣除本局下注 ${fmt(config.stake)}</small></div>`);
-    if(display==='all')cells.push(`<div class="stat"><label>平均返还 / 下注</label><strong>${fmt(r.ev)} ×</strong><small>平均返还 ${fmt(r.ev*config.stake)} 筹码</small></div>`);
+    cells.push(`<div class="stat"><label>期望净收益（筹码）</label><strong>${r.net>=0?'+':''}${fmt(r.net*config.stake)}</strong></div>`);
+    if(display==='all')cells.push(`<div class="stat"><label>平均返还 / 下注</label><strong>${fmt(r.ev)} ×</strong></div>`);
   }
   if(display==='all'||metric==='hit')cells.push(`<div class="stat"><label>中奖概率</label><strong>${pct(r.hit)}</strong><small>含返还本金的情况</small></div>`);
   if(display==='all'||metric==='profit')cells.push(`<div class="stat"><label>净盈利概率</label><strong>${pct(r.profit)}</strong><small>返还超过本局下注</small></div>`);
@@ -113,19 +113,13 @@ function metricsHtml(r){
 }
 function renderResults(){
   if(!hist)return;
-  const list=ranked(score(hist,config.pays),metric),best=list[0],second=list[1];
+  const list=ranked(score(hist,config.pays),metric),best=list[0];
   const ties=list.filter(r=>Math.abs(r[metric]-best[metric])<1e-12).length;
   $('#empty-results').hidden=true;$('#filled-results').hidden=false;$('#result-badge').hidden=false;
   $('#best-hand').innerHTML=hand.map((c,i)=>cardHtml(c,i,best.mask)).join('');
   $('#hold-summary').textContent=holdText(best.mask);
   $('#tie-label').textContent=ties>1?`${ties} 种方案并列`:metricName()+'优先';
   $('#best-stats').innerHTML=metricsHtml(best);
-  const held=hand.filter((_,i)=>best.mask&(1<<i)).length;
-  let explanation=`保留 ${held} 张、换掉 ${5-held} 张，在 ${fmt(best.total,0)} 种等概率补牌结果中，这个方案的${metricName()}最高。`;
-  if(ties>1)explanation+='当前目标存在并列，优先展示期望净收益更高的方案。';
-  else if(metric==='net')explanation+=`按本局下注 ${fmt(config.stake)} 筹码计算，比第二名的期望净收益高 ${fmt((best.net-second.net)*config.stake,6)} 筹码。`;
-  else explanation+=`比第二名高 ${((best[metric]-second[metric])*100).toFixed(4)} 个百分点。`;
-  $('#reason').textContent=explanation;
   $('#distribution').innerHTML=best.hist.map((n,i)=>`<div class="prob-row"><span>${game().categories[i]}${config.pays[i]===0&&i!==config.pays.length-1?'（不赔付）':''}</span><span>${pct(n/best.total)}</span></div>`).join('');
   $('#alternatives').innerHTML=list.slice(1,expanded?32:4).map((r,i)=>{
     const lines=[];
@@ -136,7 +130,7 @@ function renderResults(){
     return `<article class="alternative"><div class="alternative-head"><span class="alternative-rank">${String(i+2).padStart(2,'0')}</span><span class="alternative-title">${holdText(r.mask)}</span></div><div class="alternative-metrics">${lines.map(s=>`<span>${s}</span>`).join('')}</div></article>`;
   }).join('');
   $('#show-all').textContent=expanded?'收起，显示前 4 名':'展开全部 32 种方案';
-  $('#calculation-meta').textContent=`${game().name} · 已精确枚举 ${fmt(choose(game().deckSize,5),0)} 个结果 · ${(elapsed/1000).toFixed(2)} 秒 · ${pairLabel()}。结果针对当前手牌，不代表整台机器的长期返还率。`;
+  $('#calculation-meta').textContent=`${game().name} · 已精确枚举 ${fmt(choose(game().deckSize,5),0)} 个结果 · ${(elapsed/1000).toFixed(2)} 秒 · ${pairLabel()}。`;
 }
 $$('[data-tab]').forEach(e=>e.onclick=()=>tab(e.dataset.tab));
 $('.brand').onclick=e=>{e.preventDefault();tab('hand');};
