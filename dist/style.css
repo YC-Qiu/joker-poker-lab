@@ -10,4 +10,15 @@
 
 /* Keep the game selector spaced below the compact header. */
 main{padding-top:24px}
+.voice-actions{display:flex;align-items:center;gap:16px;margin-top:20px}
+.voice-button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font-weight:bold;font-size:1rem;background:#102c27;color:var(--mint);border:2px solid currentColor;box-shadow:3px 3px 0 var(--shadow)}
+.voice-button.listening{color:var(--gold)}
+.voice-actions .text-button{min-height:44px}
+#voice-status,#voice-form{margin-top:14px;font-size:.875rem;overflow-wrap:anywhere;color:var(--muted)}
+#voice-status.error{color:var(--pink)}
+#voice-form input{min-width:0}
+.hand-actions{margin:8px 0 12px}
+.result-hand button.playing-card.discard{opacity:.65}
+.result-hand button.playing-card{cursor:pointer}
+.edit-note{font-size:.8rem;color:var(--muted);margin:-10px 0 14px}
 .rule-details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.875rem}.rule-details summary{cursor:pointer;color:var(--gold);min-height:44px;display:list-item;align-content:center}.rule-details p{padding:8px 0;line-height:1.8}

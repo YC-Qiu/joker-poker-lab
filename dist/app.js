@@ -1,5 +1,6 @@
 import {score,ranked,choose} from './engine.js';
 import {GAMES} from './games.js';
+import {parseSpokenHand,startDictation} from './voice.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],SUITS=['♠','♥','♣','♦'];
 const SUIT_NAMES=['黑桃','红桃','梅花','方块'];
@@ -17,6 +18,97 @@ const cardName=c=>c===52?'鬼牌':SUITS[Math.floor(c/13)]+RANKS[c%13];
 const longName=c=>c===52?'万能鬼牌':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
 const pairLabel=()=>currentGame==='deuces'?'三条起付':config.minPair===15?'两对起付':RANKS[config.minPair-2]+' 对起付';
 const metricName=()=>({net:'期望净收益',hit:'中奖概率',profit:'净盈利概率'})[metric];
+let listening=null,autoRecalculate=false;
+const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+function voiceStatus(text='',error=false){
+  const status=$('#voice-status');
+  status.textContent=text;
+  status.hidden=!text;
+  status.classList.toggle('error',error);
+}
+function showDictation(open){
+  $('#voice-form').hidden=!open;
+  $('#voice-type').setAttribute('aria-expanded',String(open));
+  $('#voice-type').textContent=open?'收起':'文字录入';
+}
+function listenUI(busy){
+  $('#voice-type').hidden=busy;
+  $('#voice-cancel').hidden=!busy;
+  $('#speak-label').textContent=busy?'结束报牌':'语音报牌';
+  $('#speak').classList.toggle('listening',busy);
+  $('#calculate').disabled=busy||!!worker||hand.includes(null);
+}
+function cancelVoice(){
+  const session=listening;
+  listening=null;
+  session?.cancel();
+  listenUI(false);
+  showDictation(false);
+  voiceStatus();
+  $('#dictation').value='';
+}
+function applyTranscript(text){
+  const parsed=parseSpokenHand(text,currentGame);
+  if(!parsed.count){
+    voiceStatus(parsed.error,true);
+    $('#dictation').value=text;
+    showDictation(true);
+    return;
+  }
+  cancelVoice();
+  invalidate();
+  hand=parsed.hand;
+  autoRecalculate=true;
+  renderHand();
+  if(parsed.complete)calculate();
+  else voiceStatus(parsed.error,true);
+}
+function voiceFailure(code,text=''){
+  const messages={
+    'not-allowed':'未获得麦克风权限。',
+    'service-not-allowed':'浏览器已禁用语音服务。',
+    'audio-capture':'麦克风不可用。',
+    'no-speech':'没听到报牌，请重试。',
+    'network':'语音服务连接失败。',
+    'language-not-supported':'语音服务不支持普通话。',
+    'unsupported':'当前浏览器不支持直接报牌。'
+  };
+  listening=null;
+  listenUI(false);
+  voiceStatus(messages[code]||'语音识别未完成，请重试。',true);
+  $('#dictation').value=text;
+  showDictation(true);
+}
+function speak(){
+  if(listening){listening.stop();return;}
+  if(worker)return;
+  if(!Recognition||!window.isSecureContext){voiceFailure('unsupported',$('#dictation').value);return;}
+  showDictation(false);
+  voiceStatus('请报五张牌，如黑桃 A、红桃十、梅花三、方块 K、黑桃五。');
+  listenUI(true);
+  try{
+    listening=startDictation(Recognition,{
+      game:currentGame,
+      onPreview:text=>{
+        const {count}=parseSpokenHand(text,currentGame);
+        voiceStatus('已听到 '+count+' / 5　'+text);
+      },
+      onFinish:text=>{listening=null;listenUI(false);applyTranscript(text);},
+      onError:voiceFailure
+    });
+  }catch{voiceFailure('start');}
+}
+$('#speak').onclick=speak;
+$('#voice-cancel').onclick=cancelVoice;
+$('#voice-type').onclick=()=>{
+  const open=$('#voice-form').hidden;
+  showDictation(open);
+  voiceStatus();
+  if(open)$('#dictation').focus();
+};
+$('#voice-form').onsubmit=e=>{e.preventDefault();applyTranscript($('#dictation').value);};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)cancelVoice();});
+window.addEventListener('pagehide',cancelVoice);
 function suitSvg(c){
   const paths=['M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z','M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z','M6 1h4v2h2v4h-2v2h3V7h2v6h-2v1H9v-3H7v3H3v-1H1V7h2v2h3V7H4V3h2z M7 11h2v3h2v1H5v-1h2z','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'];
   const path=c===52?'M1 3h3v3h3V1h2v5h3V3h3v9h-2v3H3v-3H1z M5 8h2v2H5zm4 0h2v2H9z':paths[Math.floor(c/13)];
@@ -27,9 +119,11 @@ function cardHtml(c,i,mask=null){
   const isWild=currentGame==='deuces'&&c%13===0;
   const cls=`playing-card ${c===52?'joker':([1,3].includes(Math.floor(c/13))?'red':'')} ${isWild?'wild-card':''} ${mask!==null&&!(mask&(1<<i))?'discard':''}`;
   const content=`<span class="rank">${c===52?'JOKER':RANKS[c%13]}</span>${suitSvg(c)}${isWild?'<span class="wild-tag">WILD</span>':''}${mask===null?'':`<span class="hold-label">${mask&(1<<i)?'保留':'换掉'}</span>`}`;
-  return mask===null?`<button class="${cls}" data-slot="${i}" aria-label="第 ${i+1} 张牌：${longName(c)}，点击更换">${content}</button>`:`<div class="${cls}" aria-label="${longName(c)}，${mask&(1<<i)?'保留':'换掉'}">${content}</div>`;
+  const action=mask===null?'':(mask&(1<<i)?'保留，':'换掉，');
+  return `<button class="${cls}" data-slot="${i}" aria-label="第 ${i+1} 张牌：${longName(c)}，${action}点击更换">${content}</button>`;
 }
 function tab(name){
+  if(name!=='hand')cancelVoice();
   $$('.tab-panel').forEach(e=>e.hidden=e.id!=='panel-'+name);
   $$('[data-tab]').forEach(e=>{e.classList.toggle('active',e.dataset.tab===name);e.setAttribute('aria-current',e.dataset.tab===name?'page':'false');});
   if(name==='settings')fillSettings();
@@ -40,14 +134,20 @@ function renderHand(){
   $('#hand').innerHTML=hand.map((c,i)=>cardHtml(c,i)).join('');
   const n=hand.filter(c=>c!==null).length;
   $('#hand-count').textContent=n+' / 5';
-  $('#calculate').disabled=n!==5||!!worker;
+  $('#calculate').disabled=n!==5||!!worker||!!listening;
+  $('#speak').disabled=!!worker;
   $('#calculate').textContent=worker?'正在计算…':n===5?'计算最佳留牌':'选满 5 张牌后计算';
   $('#rule-label').textContent=pairLabel()+' · 换牌一次';
   $('#game-name').textContent=game().name.toUpperCase();
   $('#deck-label').textContent=game().deckSize+' 张牌 · '+(currentGame==='joker'?'1 张鬼牌':currentGame==='deuces'?'2 为万能牌':'无鬼牌');
   $('#rule-tip').textContent=game().tip+' 弃牌不放回，补牌等概率。';
-  $$('[data-slot]').forEach(e=>e.onclick=()=>openPicker(Number(e.dataset.slot)));
 }
+for(const row of [$('#hand'),$('#best-hand')])row.onclick=e=>{
+  const slot=e.target.closest('[data-slot]');
+  if(!slot)return;
+  cancelVoice();
+  openPicker(Number(slot.dataset.slot));
+};
 function openPicker(index){pickerIndex=index;if(hand[index]!==null&&hand[index]!==52)pickerSuit=Math.floor(hand[index]/13);renderPicker();if(!$('#card-dialog').open)$('#card-dialog').showModal();}
 function renderPicker(){
   $('#picker-title').textContent=`选择第 ${pickerIndex+1} 张牌`;
@@ -62,9 +162,14 @@ function renderPicker(){
   $('#pick-joker').disabled=hand.includes(52)&&hand[pickerIndex]!==52;
 }
 function pick(c){
+  const recalculate=autoRecalculate||!!hist||!!worker;
   invalidate();hand[pickerIndex]=c;renderHand();
   let next=-1;for(let offset=1;offset<5;offset++){const i=(pickerIndex+offset)%5;if(hand[i]===null){next=i;break;}}
-  if(next>=0){pickerIndex=next;renderPicker();}else $('#card-dialog').close();
+  if(next>=0){pickerIndex=next;renderPicker();}
+  else{
+    $('#card-dialog').close();
+    if(recalculate){tab('hand');calculate();}
+  }
 }
 function fillSettings(){
   $('#min-pair').value=config.minPair;$('#stake').value=config.stake;
@@ -87,15 +192,18 @@ function saveSettings(event){
 }
 function calculate(){
   if(hand.some(c=>c===null))return;
+  cancelVoice();
   invalidate();$('#progress-area').hidden=false;$('#progress-bar').style.width='0%';$('#progress-label').textContent='正在完整枚举 32 种留牌方案…';
   try{
     worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});renderHand();
+    const activeWorker=worker;
     worker.onmessage=({data})=>{
+      if(activeWorker!==worker)return;
       if(data.type==='progress'){$('#progress-bar').style.width=(data.value*100)+'%';$('#progress-label').textContent=`正在枚举补牌… ${Math.round(data.value*100)}%`;}
       else if(data.type==='done'){hist=data.results;elapsed=data.ms;stop();expanded=false;renderResults();tab('results');}
       else fail(data.message);
     };
-    worker.onerror=()=>fail('计算未能完成，请重试或使用新版 Chrome / Safari。');
+    worker.onerror=()=>{if(activeWorker===worker)fail('计算未能完成，请重试或使用新版 Chrome / Safari。');};
     worker.postMessage({hand:[...hand],minPair:config.minPair,game:currentGame});
   }catch{fail('浏览器暂不支持后台计算，请使用新版 Chrome / Safari。');}
 }
@@ -135,8 +243,8 @@ function renderResults(){
 $$('[data-tab]').forEach(e=>e.onclick=()=>tab(e.dataset.tab));
 $('.brand').onclick=e=>{e.preventDefault();tab('hand');};
 $('#edit-settings').onclick=()=>tab('settings');$('#back-hand').onclick=$('#change-hand').onclick=()=>tab('hand');
-$('#clear').onclick=()=>{invalidate();hand=Array(5).fill(null);renderHand();};
-$('#sample').onclick=()=>{invalidate();hand=[...game().sample];renderHand();$('#message').classList.remove('error');$('#message').textContent='示例牌已填入，点击计算最佳留牌。';};
+$('#clear').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=Array(5).fill(null);renderHand();};
+$('#sample').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=[...game().sample];renderHand();$('#message').classList.remove('error');$('#message').textContent='示例牌已填入，点击计算最佳留牌。';};
 $('#calculate').onclick=calculate;$('#cancel').onclick=()=>{stop();$('#message').textContent='已取消计算，手牌已保留。';};
 $('#close-picker').onclick=()=>$('#card-dialog').close();$('#pick-joker').onclick=()=>pick(52);
 $('#card-dialog').onclick=e=>{if(e.target===$('#card-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}};
@@ -147,5 +255,5 @@ $('#display-mode').onchange=e=>{display=e.target.value;renderResults();};
 $('#show-all').onclick=()=>{expanded=!expanded;renderResults();};
 $('#game-select').innerHTML=Object.entries(GAMES).map(([id,g])=>`<option value="${id}">${g.name} · ${g.subtitle}</option>`).join('');
 $('#game-select').value=currentGame;
-$('#game-select').onchange=e=>{invalidate();currentGame=e.target.value;config=loadConfig();hand=hand.map(c=>c!==null&&c>=game().deckSize?null:c);const saved=persist();renderHand();fillSettings();$('#settings-message').textContent='';tab('hand');$('#message').textContent=`已切换到 ${game().name}，请确认对应赔率。${saved?'':'当前浏览器无法保存设置。'}`;};
+$('#game-select').onchange=e=>{cancelVoice();autoRecalculate=false;invalidate();currentGame=e.target.value;config=loadConfig();hand=hand.map(c=>c!==null&&c>=game().deckSize?null:c);const saved=persist();renderHand();fillSettings();$('#settings-message').textContent='';tab('hand');$('#message').textContent=`已切换到 ${game().name}，请确认对应赔率。${saved?'':'当前浏览器无法保存设置。'}`;};
 renderHand();fillSettings();
