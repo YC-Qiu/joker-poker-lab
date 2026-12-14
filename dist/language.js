@@ -17,7 +17,7 @@ const dictionary={
   '本局下注（筹码）':'Bet (credits)','赔率 = 总返还 ÷ 本局下注，包含本金':'Payout = total return including stake ÷ bet',
   '最终牌型':'Final hand','返还倍数':'Payout ×','牌型按表中规则优先级结算，每手只计一个最高牌型，换牌一次。不含翻倍、连局倍率或累积奖励机制。示例赔率不代表你的机器。':'One draw. Only the highest qualifying hand pays. Side bets and progressive awards are excluded. Check your machine’s payouts.',
   '保存并应用':'Save and apply','恢复示例赔率':'Restore defaults','先来一手牌':'Start a hand','选好手牌后，这里会显示全部 32 种留牌方案。':'Calculate a hand to compare all 32 holds.',
-  '输入手牌':'Enter hand','找到这手牌的最优解':'Best strategy','换一手':'New hand','排序目标':'Rank by','期望净收益':'Net EV','中奖概率':'Hit rate','净盈利概率':'Profit chance',
+  '输入手牌':'Enter hand','找到这手牌的最优解':'Best strategy','下一手':'Next hand','下一手 · 语音':'Next · Voice','排序目标':'Rank by','期望净收益':'Net EV','中奖概率':'Hit rate','净盈利概率':'Profit chance',
   '指标显示':'Show','全部指标':'All metrics','仅排序指标':'Selected metric','★ 最佳留牌':'★ Best hold','点牌修改，自动重算':'Tap a card to edit and recalculate',
   '查看最终牌型概率':'Final hand probabilities','其他留牌方案':'Other holds','展开全部 32 种方案':'Show all 32 holds','收起，显示前 4 名':'Show top 4',
   '赢一手，与赢更多':'How to read the odds','期望净收益 · 默认推荐':'Net EV · Default',

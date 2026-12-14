@@ -21,6 +21,8 @@ const cardName=c=>c===52?'Joker':SUITS[Math.floor(c/13)]+RANKS[c%13];
 const longName=c=>c===52?'Joker':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
 const pairLabel=()=>currentGame==='deuces'?'三条起付':config.minPair===15?'两对起付':RANKS[config.minPair-2]+' 对起付';
 let listening=null,autoRecalculate=false;
+// Track how the hand was entered, independently of later single-card edits.
+let entryMode='quick';
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const displayTranscript=text=>text.replaceAll('鬼牌','Joker');
 function voiceStatus(text='',error=false){
@@ -50,7 +52,7 @@ function cancelVoice(){
   voiceStatus();
   $('#dictation').value='';
 }
-function applyTranscript(text){
+function applyTranscript(text,source){
   const parsed=parseSpokenHand(text,currentGame);
   if(!parsed.count){
     voiceStatus(parsed.error,true);
@@ -60,6 +62,7 @@ function applyTranscript(text){
   }
   cancelVoice();
   invalidate();
+  entryMode=source;
   hand=parsed.hand;
   autoRecalculate=true;
   renderHand();
@@ -96,7 +99,7 @@ function speak(){
         const {count}=parseSpokenHand(text,currentGame);
         voiceStatus('已听到 '+count+' / 5　'+displayTranscript(text));
       },
-      onFinish:text=>{listening=null;listenUI(false);applyTranscript(text);},
+      onFinish:text=>{listening=null;listenUI(false);applyTranscript(text,'voice');},
       onError:voiceFailure
     });
   }catch{voiceFailure('start');}
@@ -109,7 +112,7 @@ $('#voice-type').onclick=()=>{
   voiceStatus();
   if(open)$('#dictation').focus();
 };
-$('#voice-form').onsubmit=e=>{e.preventDefault();applyTranscript($('#dictation').value);};
+$('#voice-form').onsubmit=e=>{e.preventDefault();applyTranscript($('#dictation').value,'text');};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)cancelVoice();});
 window.addEventListener('pagehide',cancelVoice);
 // All four silhouettes share a 16 × 16 pixel grid, including the small picker icons.
@@ -199,12 +202,14 @@ function pick(c){
     newDeal[pickerIndex]=c;
     pickerIndex=newDeal.indexOf(null);
     if(pickerIndex>=0){renderPicker();return;}
+    entryMode=quick?'quick':'suit';
     hand=newDeal;
     newDeal=null;
     $('#card-dialog').close();
     calculate();
     return;
   }
+  if(hand.every(card=>card===null))entryMode=quick?'quick':'suit';
   const recalculate=quick||autoRecalculate||!!hist||!!worker;
   invalidate();hand[pickerIndex]=c;renderHand();
   let next=-1;for(let offset=1;offset<5;offset++){const i=(pickerIndex+offset)%5;if(hand[i]===null){next=i;break;}}
@@ -225,7 +230,7 @@ $('#review').onclick=e=>{
 setupPhoto({
   start(){cancelVoice();stop();},
   preview(cards){review=cards;showReview();},
-  accept(){hand=review.slice();autoRecalculate=true;calculate();},
+  accept(){entryMode='photo';hand=review.slice();autoRecalculate=true;calculate();},
   close(){review=null;},
   error(){voiceStatus('照片读取失败，请重选。',true);}
 });
@@ -282,6 +287,7 @@ function renderResults(){
   const list=ranked(score(hist,config.pays),metric),best=list[0];
   const ties=list.filter(r=>Math.abs(r[metric]-best[metric])<1e-12).length;
   $('#empty-results').hidden=true;$('#filled-results').hidden=false;$('#result-badge').hidden=false;
+  $('#change-hand').textContent=entryMode==='voice'?'下一手 · 语音':'下一手';
   $('#best-hand').innerHTML=hand.map((c,i)=>cardHtml(c,i,best.mask)).join('');
   $('#hold-summary').textContent=holdText(best.mask);
   $('#tie-label').textContent=ties>1?`${ties} 种方案并列`:'';
@@ -299,9 +305,29 @@ function renderResults(){
 }
 $$('[data-tab]').forEach(e=>e.onclick=()=>tab(e.dataset.tab));
 $('.brand').onclick=e=>{e.preventDefault();tab('hand');};
-$('#back-hand').onclick=$('#change-hand').onclick=()=>tab('hand');
-$('#clear').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=Array(5).fill(null);renderHand();};
-$('#sample').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=[...game().sample];renderHand();};
+function clearHand(auto=false){
+  cancelVoice();
+  autoRecalculate=auto;
+  hand=Array(5).fill(null);
+  newDeal=null;
+  invalidate();
+}
+function nextHand(){
+  clearHand(true);
+  tab('hand');
+  // Stay in the click event so mobile browsers can open the keyboard,
+  // microphone or file chooser without a second tap.
+  switch(entryMode){
+    case 'voice': speak(); break;
+    case 'text': showDictation(true); $('#dictation').focus(); break;
+    case 'photo': $('#photo-file').click(); break;
+    default: openPicker(0,entryMode==='quick');
+  }
+}
+$('#back-hand').onclick=()=>tab('hand');
+$('#change-hand').onclick=nextHand;
+$('#clear').onclick=()=>clearHand();
+$('#sample').onclick=()=>{entryMode='quick';cancelVoice();autoRecalculate=false;invalidate();hand=[...game().sample];renderHand();};
 $('#calculate').onclick=calculate;$('#cancel').onclick=()=>{stop();$('#message').textContent='已取消';};
 $('#close-picker').onclick=()=>$('#card-dialog').close();$('#pick-joker').onclick=()=>pick(52);
 $('#card-dialog').onclick=e=>{if(e.target===$('#card-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}};

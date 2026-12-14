@@ -49,6 +49,9 @@
 #panel-settings .guide-item:last-child{margin-bottom:0}
 #tie-label{color:var(--muted);font-size:.85rem}
 #results-title{color:var(--gold)}
+#change-hand{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 14px;background:var(--mint);color:var(--shadow);border:2px solid #b5ecc1;box-shadow:3px 3px 0 var(--shadow);font-size:.95rem;font-weight:bold}
+#change-hand::after{content:"";width:12px;height:12px;background:currentColor;clip-path:polygon(0 33%,50% 33%,50% 0,67% 0,67% 17%,83% 17%,83% 33%,100% 33%,100% 67%,83% 67%,83% 83%,67% 83%,67% 100%,50% 100%,50% 67%,0 67%)}
+#change-hand:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 #best-hand{margin-top:0}
 .suit-tabs .suit{display:block;width:25px;height:25px;margin:auto}
 .pick-card .suit{width:1em;height:1em;vertical-align:-.13em}
