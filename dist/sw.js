@@ -1,5 +1,5 @@
 const prefix='joker-lab:'+self.registration.scope+':';
-const version=prefix+'1.4.2-1';
+const version=prefix+'1.4.3';
 const files=['index.html','style.css','extras.css','icon.svg','icon-192.png','icon-512.png',
   'manifest.webmanifest','app.js','games.js','engine.js','worker.js','voice.js','rtp.js',
   'rtp-worker.js','paytable.js','language.js','photo.js','recognize.js'];

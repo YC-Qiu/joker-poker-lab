@@ -1,1 +1,1 @@
-{"name":"joker-lab","version":"1.4.2","private":true,"type":"module","scripts":{"test":"node --test","start":"node server.mjs"}}
+{"name":"joker-lab","version":"1.4.3","private":true,"type":"module","scripts":{"test":"node --test","start":"node server.mjs"}}

@@ -112,14 +112,15 @@ $('#voice-type').onclick=()=>{
 $('#voice-form').onsubmit=e=>{e.preventDefault();applyTranscript($('#dictation').value);};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)cancelVoice();});
 window.addEventListener('pagehide',cancelVoice);
+// All four silhouettes share a 16 × 16 pixel grid, including the small picker icons.
+const SUIT_PATHS=[
+  'M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z',
+  'M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z',
+  'M6 1H10V2H11V5H10V6H9V8H10V7H11V6H13V7H14V8H15V11H14V12H13V13H11V12H10V11H9V13H10V14H11V15H5V14H6V13H7V11H6V12H5V13H3V12H2V11H1V8H2V7H3V6H5V7H6V8H7V6H6V5H5V2H6Z',
+  'M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'
+];
 function suitSvg(c){
-  // Three lobes with open notches and a flared stem, on a 24 px grid.
-  if(c>=26&&c<39)return `<svg class="suit club" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">
-    <circle cx="12" cy="6" r="5.5"/><circle cx="6" cy="14" r="5.5"/><circle cx="18" cy="14" r="5.5"/>
-    <path d="M10 9h4v6h-1v3h1v2h1v1h2v2H7v-2h2v-1h1v-2h1v-3h-1z"/>
-  </svg>`;
-  const paths=['M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z','M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z','','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'];
-  const path=c===52?'M1 3h3v3h3V1h2v5h3V3h3v9h-2v3H3v-3H1z M5 8h2v2H5zm4 0h2v2H9z':paths[Math.floor(c/13)];
+  const path=c===52?'M1 3h3v3h3V1h2v5h3V3h3v9h-2v3H3v-3H1z M5 8h2v2H5zm4 0h2v2H9z':SUIT_PATHS[Math.floor(c/13)];
   return `<svg class="suit" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
 }
 function cardHtml(c,i,mask=null){
