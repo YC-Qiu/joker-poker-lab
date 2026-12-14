@@ -1,5 +1,10 @@
 import {GAMES} from './games.js';
 const dictionary={
+  '示例':'Sample','清空':'Clear','指标说明':'Metrics explained','牌型概率':'Hand probabilities',
+  '其他方案':'Other holds','全部 32 种方案':'All 32 holds','返还倍数含本金':'Payouts include the stake',
+  '按最优期望计算':'Optimal expected return','已保存':'Saved','已取消':'Canceled',
+  '每手只计最高牌型，不含额外奖励。请核对机器赔率。':'Only the highest hand pays. Check the payouts. Extra awards are excluded.',
+  '当前浏览器无法保存设置。':'Could not save settings.',
   'Joker Lab 首页':'Joker Lab home','选择玩法':'Game','主导航':'Navigation','♠ 手牌':'♠ Hand','▦ 赔率':'▦ Payouts','▥ 结果':'▥ Results',
   '53 张牌 · 1 张 Joker':'53 cards · Joker','52 张牌 · 无 Joker':'52 cards · No Joker','52 张牌 · 2 为万能牌':'52 cards · Wild 2s',
   '输入当前手牌':'Enter your hand','语音报牌':'Voice input','取消':'Cancel','结束报牌':'Finish','文字录入':'Type cards','收起':'Hide',
@@ -52,7 +57,7 @@ for(const [key,g] of Object.entries(GAMES)){
   const [sub,rule,tip]=descriptions[key];
   dictionary[g.name+' · '+g.subtitle]=g.name+' · '+sub;
   dictionary[g.rule]=rule;
-  dictionary[g.tip+' 弃牌不放回，补牌等概率。']=tip+' Discards stay out. All draws are equally likely.';
+  dictionary[g.tip+' 每手换牌一次，弃牌不放回。']=tip+' One draw. Discards stay out.';
 }
 function translate(s){
   if(Object.hasOwn(dictionary,s))return dictionary[s];
@@ -62,7 +67,7 @@ function translate(s){
   return s.replace('高对（按门槛）','High pair (selected minimum)').replace('期望净收益','Net EV')
     .replace('每下注 100 筹码，Net EV ','Net per 100 credits ').replace(' 筹码',' credits')
     .replace(/选择第 (\d) 张牌/,'Pick card $1').replace(/第 (\d) 张牌：/,'Card $1, ')
-    .replace('，已选择',', selected').replace('，点击更换',', tap to change')
+    .replace(/^第 (\d) 张$/,'Card $1').replace('，已选择',', selected').replace('，点击更换',', tap to change')
     .replace('，保留',', hold').replace('，换掉',', discard').replace('保留 ','Hold ')
     .replace('黑桃','Spades ').replace('红桃','Hearts ').replace('梅花','Clubs ').replace('方块','Diamonds ')
     .replace(' 种方案并列',' tied holds')

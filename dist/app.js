@@ -1,4 +1,4 @@
-import {score,ranked,choose} from './engine.js';
+import {score,ranked} from './engine.js';
 import {GAMES} from './games.js';
 import {parseSpokenHand,startDictation} from './voice.js';
 import {loadTemplates,stopReturn,readTable} from './paytable.js';
@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],SUITS=['♠','♥','♣','♦'];
 const SUIT_NAMES=['黑桃','红桃','梅花','方块'];
 const KEY='joker-lab-v2';
-let currentGame='joker',profiles={},hand=Array(5).fill(null),hist=null,worker=null,metric='net',display='all',expanded=false,pickerIndex=0,pickerSuit=0,elapsed=0;
+let currentGame='joker',profiles={},hand=Array(5).fill(null),hist=null,worker=null,metric='net',display='all',expanded=false,pickerIndex=0,pickerSuit=0;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Object.hasOwn(GAMES,saved.game)){currentGame=saved.game;if(saved.profiles&&typeof saved.profiles==='object')profiles=saved.profiles;}}catch{}
 const game=()=>GAMES[currentGame];
 const defaults=()=>({pays:[...game().pays],minPair:game().minPair,stake:1});
@@ -20,7 +20,6 @@ const pct=n=>(100*n).toFixed(4)+'%';
 const cardName=c=>c===52?'Joker':SUITS[Math.floor(c/13)]+RANKS[c%13];
 const longName=c=>c===52?'Joker':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
 const pairLabel=()=>currentGame==='deuces'?'三条起付':config.minPair===15?'两对起付':RANKS[config.minPair-2]+' 对起付';
-const metricName=()=>({net:'期望净收益',hit:'中奖概率',profit:'净盈利概率'})[metric];
 let listening=null,autoRecalculate=false;
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 const displayTranscript=text=>text.replaceAll('鬼牌','Joker');
@@ -114,7 +113,12 @@ $('#voice-form').onsubmit=e=>{e.preventDefault();applyTranscript($('#dictation')
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)cancelVoice();});
 window.addEventListener('pagehide',cancelVoice);
 function suitSvg(c){
-  const paths=['M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z','M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z','M6 1h4v2h2v4h-2v2h3V7h2v6h-2v1H9v-3H7v3H3v-1H1V7h2v2h3V7H4V3h2z M7 11h2v3h2v1H5v-1h2z','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'];
+  // Three lobes with open notches and a flared stem, on a 24 px grid.
+  if(c>=26&&c<39)return `<svg class="suit club" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">
+    <circle cx="12" cy="6" r="5.5"/><circle cx="6" cy="14" r="5.5"/><circle cx="18" cy="14" r="5.5"/>
+    <path d="M10 9h4v6h-1v3h1v2h1v1h2v2H7v-2h2v-1h1v-2h1v-3h-1z"/>
+  </svg>`;
+  const paths=['M7 1h2v2h2v2h2v2h2v4h-2v2H9v-2H7v2H3v-2H1V7h2V5h2V3h2z M7 11h2v3h2v1H5v-1h2z','M3 2h4v2h2V2h4v2h2v5h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V4h2z','','M7 1h2v2h2v2h2v2h2v2h-2v2h-2v2H9v2H7v-2H5v-2H3V9H1V7h2V5h2V3h2z'];
   const path=c===52?'M1 3h3v3h3V1h2v5h3V3h3v9h-2v3H3v-3H1z M5 8h2v2H5zm4 0h2v2H9z':paths[Math.floor(c/13)];
   return `<svg class="suit" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="${path}"/></svg>`;
 }
@@ -140,11 +144,9 @@ function renderHand(){
   $('#hand-count').textContent=n+' / 5';
   $('#calculate').disabled=n!==5||!!worker||!!listening;
   $('#speak').disabled=!!worker;
-  $('#calculate').textContent=worker?'正在计算…':n===5?'计算最佳留牌':'选满 5 张牌后计算';
-  $('#rule-label').textContent=pairLabel()+' · 换牌一次';
-  $('#game-name').textContent=game().name.toUpperCase();
-  $('#deck-label').textContent=game().deckSize+' 张牌 · '+(currentGame==='joker'?'1 张 Joker':currentGame==='deuces'?'2 为万能牌':'无 Joker');
-  $('#rule-tip').textContent=game().tip+' 弃牌不放回，补牌等概率。';
+  $('#calculate').textContent=worker?'正在计算…':'计算最佳留牌';
+  $('#rule-label').textContent=pairLabel();
+  $('#rule-tip').textContent=game().tip+' 每手换牌一次，弃牌不放回。';
 }
 for(const row of [$('#hand'),$('#best-hand')])row.onclick=e=>{
   const slot=e.target.closest('[data-slot]');
@@ -174,12 +176,12 @@ function renderPicker(){
   $('#picker-mode').textContent=quick?'按花色选牌':'快速选牌';
   $('#picked').textContent=cards.map(c=>c===null?'·':cardName(c)).join(' ');
 
-  $('#picker-title').textContent=`选择第 ${pickerIndex+1} 张牌`;
-  $('#suit-tabs').innerHTML=SUITS.map((s,i)=>`<button class="${[1,3].includes(i)?'red ':''}${i===pickerSuit?'active':''}" data-suit="${i}" aria-label="${SUIT_NAMES[i]}" aria-pressed="${i===pickerSuit}">${s}</button>`).join('');
+  $('#picker-title').textContent=`第 ${pickerIndex+1} 张`;
+  $('#suit-tabs').innerHTML=SUITS.map((s,i)=>`<button class="${[1,3].includes(i)?'red ':''}${i===pickerSuit?'active':''}" data-suit="${i}" aria-label="${SUIT_NAMES[i]}" aria-pressed="${i===pickerSuit}">${suitSvg(i*13)}</button>`).join('');
   $$('[data-suit]').forEach(e=>e.onclick=()=>{pickerSuit=Number(e.dataset.suit);renderPicker();});
   $('#card-grid').innerHTML=Array.from({length:quick?52:13},(_,i)=>{
     const c=quick?i:pickerSuit*13+i,suit=Math.floor(c/13),used=cards.includes(c)&&cards[pickerIndex]!==c;
-    return `<button data-card="${c}" class="pick-card ${suit%2?'red ':''}${cards[pickerIndex]===c?'current':''}" ${used?'disabled':''} aria-label="${longName(c)}${used?'，已选择':''}">${RANKS[c%13]}${SUITS[suit]}</button>`;
+    return `<button data-card="${c}" class="pick-card ${suit%2?'red ':''}${cards[pickerIndex]===c?'current':''}" ${used?'disabled':''} aria-label="${longName(c)}${used?'，已选择':''}">${RANKS[c%13]}${suitSvg(c)}</button>`;
   }).join('');
   $$('[data-card]').forEach(e=>e.onclick=()=>pick(Number(e.dataset.card)));
   $('#pick-joker').hidden=currentGame!=='joker';
@@ -241,7 +243,7 @@ function saveSettings(event){
     const changedRule=minPair!==config.minPair;config={pays,minPair,stake};
     const saved=persist();
     if(changedRule)invalidate();else if(hist)renderResults();
-    $('#settings-message').textContent=saved?'已保存。后续计算使用这张赔率表。':'已应用，但此浏览器无法保存；关闭页面后需要重新填写。';
+    $('#settings-message').textContent=saved?'已保存':'已应用，但此浏览器无法保存；关闭页面后需要重新填写。';
     $('#settings-message').classList.remove('error');renderHand();
   }catch(error){$('#settings-message').textContent=error.message;$('#settings-message').classList.add('error');}
 }
@@ -255,7 +257,7 @@ function calculate(){
     worker.onmessage=({data})=>{
       if(activeWorker!==worker)return;
       if(data.type==='progress'){$('#progress-bar').style.width=(data.value*100)+'%';$('#progress-label').textContent=`正在枚举补牌… ${Math.round(data.value*100)}%`;}
-      else if(data.type==='done'){hist=data.results;elapsed=data.ms;stop();expanded=false;renderResults();if($('#panel-settings').hidden)tab('results');}
+      else if(data.type==='done'){hist=data.results;stop();expanded=false;renderResults();if($('#panel-settings').hidden)tab('results');}
       else fail(data.message);
     };
     worker.onerror=()=>{if(activeWorker===worker)fail('计算未能完成，请重试或使用新版 Chrome / Safari。');};
@@ -270,8 +272,8 @@ function metricsHtml(r){
     cells.push(`<div class="stat"><label>期望净收益（筹码）</label><strong>${r.net>=0?'+':''}${fmt(r.net*config.stake)}</strong></div>`);
     if(display==='all')cells.push(`<div class="stat"><label>平均返还 / 下注</label><strong>${fmt(r.ev)} ×</strong></div>`);
   }
-  if(display==='all'||metric==='hit')cells.push(`<div class="stat"><label>中奖概率</label><strong>${pct(r.hit)}</strong><small>含返还本金的情况</small></div>`);
-  if(display==='all'||metric==='profit')cells.push(`<div class="stat"><label>净盈利概率</label><strong>${pct(r.profit)}</strong><small>返还超过本局下注</small></div>`);
+  if(display==='all'||metric==='hit')cells.push(`<div class="stat"><label>中奖概率</label><strong>${pct(r.hit)}</strong></div>`);
+  if(display==='all'||metric==='profit')cells.push(`<div class="stat"><label>净盈利概率</label><strong>${pct(r.profit)}</strong></div>`);
   return cells.join('');
 }
 function renderResults(){
@@ -281,7 +283,7 @@ function renderResults(){
   $('#empty-results').hidden=true;$('#filled-results').hidden=false;$('#result-badge').hidden=false;
   $('#best-hand').innerHTML=hand.map((c,i)=>cardHtml(c,i,best.mask)).join('');
   $('#hold-summary').textContent=holdText(best.mask);
-  $('#tie-label').textContent=ties>1?`${ties} 种方案并列`:metricName()+'优先';
+  $('#tie-label').textContent=ties>1?`${ties} 种方案并列`:'';
   $('#best-stats').innerHTML=metricsHtml(best);
   $('#distribution').innerHTML=best.hist.map((n,i)=>`<div class="prob-row"><span>${game().categories[i]}${config.pays[i]===0&&i!==config.pays.length-1?'（不赔付）':''}</span><span>${pct(n/best.total)}</span></div>`).join('');
   $('#alternatives').innerHTML=list.slice(1,expanded?32:4).map((r,i)=>{
@@ -292,15 +294,14 @@ function renderResults(){
     if(display==='all'||metric==='profit')lines.push(`净盈利 <strong>${pct(r.profit)}</strong>`);
     return `<article class="alternative"><div class="alternative-head"><span class="alternative-rank">${String(i+2).padStart(2,'0')}</span><span class="alternative-title">${holdText(r.mask)}</span></div><div class="alternative-metrics">${lines.map(s=>`<span>${s}</span>`).join('')}</div></article>`;
   }).join('');
-  $('#show-all').textContent=expanded?'收起，显示前 4 名':'展开全部 32 种方案';
-  $('#calculation-meta').textContent=`${game().name} · 已精确枚举 ${fmt(choose(game().deckSize,5),0)} 个结果 · ${(elapsed/1000).toFixed(2)} 秒 · ${pairLabel()}。`;
+  $('#show-all').textContent=expanded?'收起':'全部 32 种方案';
 }
 $$('[data-tab]').forEach(e=>e.onclick=()=>tab(e.dataset.tab));
 $('.brand').onclick=e=>{e.preventDefault();tab('hand');};
-$('#edit-settings').onclick=()=>tab('settings');$('#back-hand').onclick=$('#change-hand').onclick=()=>tab('hand');
+$('#back-hand').onclick=$('#change-hand').onclick=()=>tab('hand');
 $('#clear').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=Array(5).fill(null);renderHand();};
-$('#sample').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=[...game().sample];renderHand();$('#message').classList.remove('error');$('#message').textContent='示例牌已填入，点击计算最佳留牌。';};
-$('#calculate').onclick=calculate;$('#cancel').onclick=()=>{stop();$('#message').textContent='已取消计算，手牌已保留。';};
+$('#sample').onclick=()=>{cancelVoice();autoRecalculate=false;invalidate();hand=[...game().sample];renderHand();};
+$('#calculate').onclick=calculate;$('#cancel').onclick=()=>{stop();$('#message').textContent='已取消';};
 $('#close-picker').onclick=()=>$('#card-dialog').close();$('#pick-joker').onclick=()=>pick(52);
 $('#card-dialog').onclick=e=>{if(e.target===$('#card-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}};
 $('#settings-form').onsubmit=saveSettings;
@@ -308,9 +309,9 @@ $('#reset-settings').onclick=()=>{if(confirm(english()?'Replace this game’s pa
 $$('[data-metric]').forEach(e=>e.onclick=()=>{metric=e.dataset.metric;$$('[data-metric]').forEach(b=>{const active=b===e;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});renderResults();});
 $('#display-mode').onchange=e=>{display=e.target.value;renderResults();};
 $('#show-all').onclick=()=>{expanded=!expanded;renderResults();};
-$('#game-select').innerHTML=Object.entries(GAMES).map(([id,g])=>`<option value="${id}">${g.name} · ${g.subtitle}</option>`).join('');
+$('#game-select').innerHTML=Object.entries(GAMES).map(([id,g])=>`<option value="${id}">${g.name}</option>`).join('');
 $('#game-select').value=currentGame;
-$('#game-select').onchange=e=>{cancelVoice();autoRecalculate=false;invalidate();currentGame=e.target.value;config=loadConfig();hand=hand.map(c=>c!==null&&c>=game().deckSize?null:c);const saved=persist();renderHand();fillSettings();$('#settings-message').textContent='';tab('hand');$('#message').textContent=`已切换到 ${game().name}，请确认对应赔率。${saved?'':'当前浏览器无法保存设置。'}`;};
+$('#game-select').onchange=e=>{cancelVoice();autoRecalculate=false;invalidate();currentGame=e.target.value;config=loadConfig();hand=hand.map(c=>c!==null&&c>=game().deckSize?null:c);const saved=persist();renderHand();fillSettings();$('#settings-message').textContent='';tab('hand');$('#message').textContent=saved?'':'当前浏览器无法保存设置。';};
 renderHand();fillSettings();
 localize(cancelVoice);
 if('serviceWorker' in navigator){

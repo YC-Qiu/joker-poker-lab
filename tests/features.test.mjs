@@ -66,3 +66,12 @@ test('display Joker consistently and keep the Chinese spoken alias',()=>{
     assert.doesNotMatch(source,/鬼牌/);
   }
 });
+
+test('metric guide lives in a collapsed disclosure inside payouts',()=>{
+  const html=readFileSync('dist/index.html','utf8');
+  const payouts=html.slice(html.indexOf('id="panel-settings"'),html.indexOf('id="panel-results"'));
+  assert.match(payouts,/<details class="rule-details"><summary>指标说明<\/summary>/);
+  assert.equal((payouts.match(/class="guide-item"/g)||[]).length,3);
+  assert.equal((html.match(/class="guide-item"/g)||[]).length,3);
+  assert.doesNotMatch(html,/KNOW YOUR NUMBERS|赢一手，与赢更多|class="sidebar"/);
+});
