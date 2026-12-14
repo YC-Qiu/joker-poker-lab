@@ -1,0 +1,40 @@
+html[lang=en] .playing-card.empty::after{content:"Pick"}
+#language{margin-left:auto;margin-right:14px;min-height:44px;min-width:36px;font-weight:bold}
+#offline{color:var(--mint)}
+.input-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.input-actions button{padding:9px 2px;min-height:44px;background:var(--bg);border:2px solid var(--line);color:var(--ink);font-size:.92rem;font-weight:bold;box-shadow:3px 3px var(--shadow)}
+.input-actions button:hover{border-color:var(--gold)}
+.template,.rtp-panel>div,.picker-tools{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.template select{width:auto;max-width:69%;flex-grow:1}
+.rtp-panel{background:var(--bg);border-left:4px solid var(--gold);margin:14px 0;padding:14px;font-size:.9rem}
+.rtp-panel strong{font:bold clamp(1rem,5vw,1.4rem) monospace;color:var(--gold);overflow-wrap:anywhere}
+.rtp-panel small{display:block;color:var(--muted);margin-top:6px}
+#rtp-net{color:var(--mint)}
+#panel-settings details{margin:12px 0 18px}
+#card-dialog .dialog-header{margin-bottom:0}
+.picker-tools{margin-bottom:10px}
+#picked{color:var(--mint);font-size:.86rem}
+#card-dialog.quick{width:min(800px,calc(100% - 16px));padding:12px}
+.quick .card-grid{grid-template-columns:repeat(13,minmax(0,1fr));gap:5px}
+.quick .pick-card{min-height:44px;font-size:1rem}
+#preview{display:block;width:100%;max-height:40dvh;object-fit:contain;touch-action:none;cursor:crosshair;background:var(--shadow)}
+#photo-dialog .hand-row{margin-top:14px}
+#photo-dialog .dialog-header{margin-bottom:10px}
+#photo-dialog .primary-button{margin-top:4px}
+@media(max-width:700px){
+  .quick .card-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .quick .pick-card{min-height:clamp(38px,6dvh,48px);font-size:.92rem}
+  .quick .pick-card:nth-child(13n+1){grid-column:1}
+  .quick .pick-card:nth-child(13n+7){margin-right:0}
+  .quick .pick-card:nth-child(13n){margin-bottom:4px}
+  #language{margin-right:5px}
+  html[lang=en] .sort-controls button{font-size:.78rem;line-height:1.25}
+  html[lang=en] .hold-label{font-size:.64rem}
+  html[lang=en] .voice-actions{gap:10px}
+  html[lang=en] .chip{white-space:normal;line-height:1.25;text-align:center;max-width:110px}
+}
+@media(max-width:365px){
+  #deck-label{white-space:normal;line-height:1.25;text-align:center;max-width:86px}
+  .quick .pick-card{font-size:.83rem}
+  #picked{font-size:.76rem}
+}

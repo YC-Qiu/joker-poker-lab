@@ -19,6 +19,8 @@ const marker=new RegExp(pattern([...suitIndex.keys(),'鬼牌','小丑牌','小�
 
 export function parseSpokenHand(transcript,game='joker'){
   const text=transcript.normalize('NFKC').toLowerCase()
+    .replace(/\b(ace|two|three|four|five|six|seven|eight|nine|ten|jack|queen|king|[ajqk]|10|[2-9])\s+of\s+(spades?|clubs?|hearts?|diamonds?)\b/gu,'$2 $1')
+    .replace(/\band\b/gu,'')
     .replace(/[\s，。；：、,.!?！？;:、\-]+/gu,'')
     .replace(/(?:第[一二三四五12345]张(?:牌)?(?:是)?|然后是|然后|还有|以及|最后是|最后|和|跟|再来|一张)/gu,'');
   const parts=[...text.matchAll(marker)];
@@ -47,9 +49,9 @@ export function parseSpokenHand(transcript,game='joker'){
   return {hand,count,error,complete:count===5};
 }
 
-export function startDictation(Recognition,{onPreview,onFinish,onError,game}){
+export function startDictation(Recognition,{onPreview,onFinish,onError,game,lang='zh-CN'}){
   const rec=new Recognition();
-  rec.lang='zh-CN';
+  rec.lang=lang;
   rec.continuous=true;
   rec.interimResults=true;
   rec.maxAlternatives=1;

@@ -1,6 +1,9 @@
 import {score,ranked,choose} from './engine.js';
 import {GAMES} from './games.js';
 import {parseSpokenHand,startDictation} from './voice.js';
+import {loadTemplates,stopReturn,readTable} from './paytable.js';
+import {setupPhoto} from './photo.js';
+import {localize,english} from './language.js';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K','A'],SUITS=['♠','♥','♣','♦'];
 const SUIT_NAMES=['黑桃','红桃','梅花','方块'];
@@ -88,7 +91,7 @@ function speak(){
   listenUI(true);
   try{
     listening=startDictation(Recognition,{
-      game:currentGame,
+      game:currentGame,lang:english()?'en-US':'zh-CN',
       onPreview:text=>{
         const {count}=parseSpokenHand(text,currentGame);
         voiceStatus('已听到 '+count+' / 5　'+text);
@@ -126,7 +129,7 @@ function tab(name){
   if(name!=='hand')cancelVoice();
   $$('.tab-panel').forEach(e=>e.hidden=e.id!=='panel-'+name);
   $$('[data-tab]').forEach(e=>{e.classList.toggle('active',e.dataset.tab===name);e.setAttribute('aria-current',e.dataset.tab===name?'page':'false');});
-  if(name==='settings')fillSettings();
+  if(name==='settings')fillSettings();else stopReturn();
 }
 function stop(){if(worker){worker.terminate();worker=null;}$('#progress-area').hidden=true;renderHand();}
 function invalidate(){stop();hist=null;$('#result-badge').hidden=true;$('#empty-results').hidden=false;$('#filled-results').hidden=true;$('#message').textContent='';$('#message').classList.remove('error');}
@@ -148,21 +151,57 @@ for(const row of [$('#hand'),$('#best-hand')])row.onclick=e=>{
   cancelVoice();
   openPicker(Number(slot.dataset.slot));
 };
-function openPicker(index){pickerIndex=index;if(hand[index]!==null&&hand[index]!==52)pickerSuit=Math.floor(hand[index]/13);renderPicker();if(!$('#card-dialog').open)$('#card-dialog').showModal();}
+let quick=false,review=null,newDeal=null;
+$('#card-dialog').addEventListener('close',()=>{newDeal=null;});
+const selection=()=>review||newDeal||hand;
+$('#quick').onclick=()=>{
+  cancelVoice();
+  if(!hand.includes(null))newDeal=Array(5).fill(null);
+  openPicker(Math.max(0,hand.indexOf(null)),true);
+};
+$('#picker-mode').onclick=()=>{quick=!quick;renderPicker();};
+function openPicker(index,fast=false){
+  quick=fast;
+  pickerIndex=index;
+  const c=selection()[index];
+  if(c!==null&&c!==52)pickerSuit=Math.floor(c/13);
+  renderPicker();if(!$('#card-dialog').open)$('#card-dialog').showModal();}
 function renderPicker(){
+  const cards=selection();
+  $('#card-dialog').classList.toggle('quick',quick);
+  $('#suit-tabs').hidden=quick;
+  $('#picker-mode').textContent=quick?'按花色选牌':'快速选牌';
+  $('#picked').textContent=cards.map(c=>c===null?'·':cardName(c)).join(' ');
+
   $('#picker-title').textContent=`选择第 ${pickerIndex+1} 张牌`;
   $('#suit-tabs').innerHTML=SUITS.map((s,i)=>`<button class="${[1,3].includes(i)?'red ':''}${i===pickerSuit?'active':''}" data-suit="${i}" aria-label="${SUIT_NAMES[i]}" aria-pressed="${i===pickerSuit}">${s}</button>`).join('');
   $$('[data-suit]').forEach(e=>e.onclick=()=>{pickerSuit=Number(e.dataset.suit);renderPicker();});
-  $('#card-grid').innerHTML=RANKS.map((r,i)=>{
-    const c=pickerSuit*13+i,used=hand.includes(c)&&hand[pickerIndex]!==c;
-    return `<button data-card="${c}" class="pick-card ${[1,3].includes(pickerSuit)?'red ':''}${hand[pickerIndex]===c?'current':''}" ${used?'disabled':''} aria-label="${longName(c)}${used?'，已选择':''}">${r}${SUITS[pickerSuit]}</button>`;
+  $('#card-grid').innerHTML=Array.from({length:quick?52:13},(_,i)=>{
+    const c=quick?i:pickerSuit*13+i,suit=Math.floor(c/13),used=cards.includes(c)&&cards[pickerIndex]!==c;
+    return `<button data-card="${c}" class="pick-card ${suit%2?'red ':''}${cards[pickerIndex]===c?'current':''}" ${used?'disabled':''} aria-label="${longName(c)}${used?'，已选择':''}">${RANKS[c%13]}${SUITS[suit]}</button>`;
   }).join('');
   $$('[data-card]').forEach(e=>e.onclick=()=>pick(Number(e.dataset.card)));
   $('#pick-joker').hidden=currentGame!=='joker';
-  $('#pick-joker').disabled=hand.includes(52)&&hand[pickerIndex]!==52;
+  $('#pick-joker').disabled=cards.includes(52)&&cards[pickerIndex]!==52;
 }
 function pick(c){
-  const recalculate=autoRecalculate||!!hist||!!worker;
+  if(review){
+    review[pickerIndex]=c;
+    showReview();
+    $('#card-dialog').close();
+    return;
+  }
+  if(newDeal){
+    newDeal[pickerIndex]=c;
+    pickerIndex=newDeal.indexOf(null);
+    if(pickerIndex>=0){renderPicker();return;}
+    hand=newDeal;
+    newDeal=null;
+    $('#card-dialog').close();
+    calculate();
+    return;
+  }
+  const recalculate=quick||autoRecalculate||!!hist||!!worker;
   invalidate();hand[pickerIndex]=c;renderHand();
   let next=-1;for(let offset=1;offset<5;offset++){const i=(pickerIndex+offset)%5;if(hand[i]===null){next=i;break;}}
   if(next>=0){pickerIndex=next;renderPicker();}
@@ -171,16 +210,31 @@ function pick(c){
     if(recalculate){tab('hand');calculate();}
   }
 }
+function showReview(){
+  $('#review').innerHTML=review.map((c,i)=>cardHtml(c,i)).join('');
+  $('#accept-photo').disabled=review.includes(null);
+}
+$('#review').onclick=e=>{
+  const slot=e.target.closest('[data-slot]');
+  if(slot)openPicker(Number(slot.dataset.slot));
+};
+setupPhoto({
+  start(){cancelVoice();stop();},
+  preview(cards){review=cards;showReview();},
+  accept(){hand=review.slice();autoRecalculate=true;calculate();},
+  close(){review=null;},
+  error(){voiceStatus('照片读取失败，请重选。',true);}
+});
 function fillSettings(){
   $('#min-pair').value=config.minPair;$('#stake').value=config.stake;
   $('#pair-setting').hidden=!game().editablePair;
   $('#game-rule').textContent=game().rule;
   $('#pay-table').innerHTML=game().categories.slice(0,-1).map((name,i)=>`<div class="pay-row"><label for="pay-${i}">${name}${currentGame==='joker'&&i===10?'（按门槛）':''}</label><input id="pay-${i}" type="number" min="0" max="1000000000" step="any" inputmode="decimal" value="${config.pays[i]}" required></div>`).join('');
+  loadTemplates(currentGame);
 }
 function saveSettings(event){
   event.preventDefault();
-  const pays=game().categories.slice(0,-1).map((_,i)=>Number($('#pay-'+i).value));pays.push(0);
-  const minPair=game().editablePair?Number($('#min-pair').value):game().minPair,stake=Number($('#stake').value);
+  const {pays,minPair}=readTable(),stake=Number($('#stake').value);
   try {
     score([],pays);if(!Number.isFinite(stake)||stake<=0||stake>1e9)throw Error('下注需大于 0，且不超过 10 亿。');
     const changedRule=minPair!==config.minPair;config={pays,minPair,stake};
@@ -200,7 +254,7 @@ function calculate(){
     worker.onmessage=({data})=>{
       if(activeWorker!==worker)return;
       if(data.type==='progress'){$('#progress-bar').style.width=(data.value*100)+'%';$('#progress-label').textContent=`正在枚举补牌… ${Math.round(data.value*100)}%`;}
-      else if(data.type==='done'){hist=data.results;elapsed=data.ms;stop();expanded=false;renderResults();tab('results');}
+      else if(data.type==='done'){hist=data.results;elapsed=data.ms;stop();expanded=false;renderResults();if($('#panel-settings').hidden)tab('results');}
       else fail(data.message);
     };
     worker.onerror=()=>{if(activeWorker===worker)fail('计算未能完成，请重试或使用新版 Chrome / Safari。');};
@@ -249,7 +303,7 @@ $('#calculate').onclick=calculate;$('#cancel').onclick=()=>{stop();$('#message')
 $('#close-picker').onclick=()=>$('#card-dialog').close();$('#pick-joker').onclick=()=>pick(52);
 $('#card-dialog').onclick=e=>{if(e.target===$('#card-dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}};
 $('#settings-form').onsubmit=saveSettings;
-$('#reset-settings').onclick=()=>{if(confirm('恢复当前玩法的示例赔率和默认下注？该玩法的自定义设置将被替换。')){invalidate();config=defaults();const saved=persist();fillSettings();renderHand();$('#settings-message').textContent=saved?'已恢复当前玩法的示例赔率。':'已恢复，但浏览器无法保存设置。';}};
+$('#reset-settings').onclick=()=>{if(confirm(english()?'Replace this game’s payouts and stake with the defaults?':'恢复当前玩法的示例赔率和默认下注？该玩法的自定义设置将被替换。')){invalidate();config=defaults();const saved=persist();fillSettings();renderHand();$('#settings-message').textContent=saved?'已恢复当前玩法的示例赔率。':'已恢复，但浏览器无法保存设置。';}};
 $$('[data-metric]').forEach(e=>e.onclick=()=>{metric=e.dataset.metric;$$('[data-metric]').forEach(b=>{const active=b===e;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);});renderResults();});
 $('#display-mode').onchange=e=>{display=e.target.value;renderResults();};
 $('#show-all').onclick=()=>{expanded=!expanded;renderResults();};
@@ -257,3 +311,7 @@ $('#game-select').innerHTML=Object.entries(GAMES).map(([id,g])=>`<option value="
 $('#game-select').value=currentGame;
 $('#game-select').onchange=e=>{cancelVoice();autoRecalculate=false;invalidate();currentGame=e.target.value;config=loadConfig();hand=hand.map(c=>c!==null&&c>=game().deckSize?null:c);const saved=persist();renderHand();fillSettings();$('#settings-message').textContent='';tab('hand');$('#message').textContent=`已切换到 ${game().name}，请确认对应赔率。${saved?'':'当前浏览器无法保存设置。'}`;};
 renderHand();fillSettings();
+localize(cancelVoice);
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>$('#offline').hidden=false).catch(()=>{});
+}

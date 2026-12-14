@@ -6,7 +6,7 @@
 
 ## 界面预览
 
-截图使用示例牌，手机界面由浏览器视口模拟。
+下方为 v1.2 示例截图，手机界面由浏览器视口模拟。v1.4 新增了语音、照片、快速选牌和整机返还率。
 
 | 选牌 | 结果 | 赔率 |
 | --- | --- | --- |
@@ -62,18 +62,36 @@ PORT=4174 npm start
 | 服务端环境变量 | 无 |
 | 数据库 / 后端 API | 无 |
 
-保留所有文件及相对路径，确保 `.js` 文件以 JavaScript MIME 类型返回。部署到子路径时也应保持目录结构。正式部署建议使用 HTTPS，更新后刷新页面核对版本。
+保留所有文件及相对路径，确保 `.js` 文件以 JavaScript MIME 类型返回。部署到子路径时也应保持目录结构。正式部署请使用 HTTPS，确保 `sw.js` 与首页同目录，`.webmanifest` 使用 `application/manifest+json`。每次发布静态文件更新时同步修改 `sw.js` 中的缓存版本和文件列表，避免离线版本滞后。
 
 `.openai/hosting.json` 是现有 Sites 网站的托管配置，**运行本项目或使用其他静态托管服务不需要它**。创建自己的 Sites 网站时应使用自己的项目 ID，不要复用仓库中的现有项目 ID。
 
 ## 使用方法
 
 1. 选择玩法。
-2. 在“赔率”页填写赔率和本局下注，保存并应用。赔率表示总返还金额除以下注金额，包含本金。
-3. 点“语音报牌”一次说出 5 张牌，或手动选牌后点“计算最佳留牌”。
+2. 在“赔率”页选择模板或逐行填写赔率，核对本局下注，保存并应用。赔率表示总返还金额除以下注金额，包含本金。
+3. 使用语音、文字、快速选牌或照片录入手牌。也可逐个点牌位，选满后点“计算最佳留牌”。
 4. 查看保留/换掉标记及期望净收益；可切换中奖概率、净盈利概率，或展开全部 32 种方案。
 
 玩法说明默认折叠。赔率和下注按玩法分别保存在当前浏览器中，不跨设备同步。全部手牌计算在浏览器 Web Worker 内完成。
+
+### 赔率模板和整机 RTP
+
+六种玩法共 21 套模板。Joker Poker 模板的三个数依次表示五条、鬼牌皇家同花顺、四条的返还倍数，选择模板会恢复 K 对起付。Jacks or Better 和 Bonus 系列的两项数字分别是葫芦和同花倍数。还应核对皇家同花顺、顺子、四条和踢脚牌等其他项目。
+
+“赔率”页预览当前表格的整机理论返还率，只有点击“保存并应用”才会更新单手计算。RTP 对所有起手牌取平均，每手都选期望返还最高的留法。结果页改按中奖概率排序不会影响这个数字。每下注 100 筹码的期望净收益等于 100 × (RTP − 1)，单次结果会波动。
+
+### 快速选牌和照片
+
+- 快速选牌把四种花色放在同一屏，填满五张后自动计算。已有完整手牌时可直接开始新一手，取消会保留原手牌。
+- 点击“拍照识牌”选择照片。适合较暗背景上横向排列的五张白底牌，点数在花色上方。可拖框重新定位，再点牌更正，五张互不重复后确认计算。鬼牌需手动指定。反光、遮挡、倾斜或特殊字体可能导致误识别。
+- 照片只在当前页面内解码和匹配，不上传。识别使用浏览器字体生成的点数和花色模板。
+
+### 离线使用与语言
+
+联网首次加载后，等页脚显示“离线可用”，再用同一浏览器离线访问。支持安装的浏览器可从菜单添加到主屏幕。手动录牌、照片识别和两类计算都使用本机资源。清除站点数据会移除缓存和已保存的配置。
+
+点页顶的 EN 或中文切换语言。英文可报 “ace of spades, ten of hearts, three of clubs, king of diamonds, five of spades”。
 
 ### 语音报牌
 
@@ -104,7 +122,9 @@ PORT=4174 npm start
 - **期望净收益 =（平均返还倍数 − 1）× 本局下注。**
 - 中奖概率统计所有非零赔付；净盈利概率统计返还超过下注的结果。
 
-排序使用未舍入数值，页面只对显示值舍入。结果对应当前已知手牌，并非整台机器的长期返还率。每手按规则计一个牌型，不含翻倍、连局倍率、累积奖池和隐藏机器机制。
+整机计算先统计每个零至四张牌子集对应的所有终局返还总和，再用容斥法剔除包含弃牌的终局。按花色置换合并等价起手牌，按每组实际组合数加权。算法见 [dist/rtp.js](dist/rtp.js)。
+
+单手排序使用未舍入数值，页面只对显示值舍入。结果对应当前已知手牌，并非整台机器的长期返还率。每手按规则计一个牌型，不含翻倍、连局倍率、累积奖池和隐藏机器机制。
 
 ## 开发与测试
 
@@ -121,13 +141,21 @@ dist/                      可直接部署的网页源码
   index.html               页面结构
   style.css                像素风与响应式样式
   app.js                   页面交互与本地设置
-  voice.js                 中文牌名解析及语音识别
+  voice.js                 中英文牌名解析及语音识别
+  language.js              语言切换
+  photo.js, recognize.js   照片取景、检测与模板识别
+  paytable.js, rtp.js      赔率模板与整机理论返还率
+  rtp-worker.js            整机计算后台入口
+  sw.js                    离线资源缓存
+  manifest.webmanifest     安装信息
   games.js                 玩法、牌型和示例赔率
   engine.js                牌型判断、枚举和排序
   worker.js                后台计算入口
-docs/screenshots/          当前界面截图
+docs/screenshots/          历史版本界面截图
 tests/engine.test.mjs       算法测试
 tests/voice.test.mjs        语音录牌测试
+tests/rtp.test.mjs          整机返还率与赔率模板回归
+tests/features.test.mjs     照片、语言及离线资源测试
 server.mjs                 本地静态服务器
 package.json               启动和测试命令
 .openai/hosting.json        现有 Sites 托管配置（可选）
@@ -137,6 +165,7 @@ package.json               启动和测试命令
 
 - [Video Poker analysis methodology](https://wizardofodds.com/games/video-poker/methodology/)
 - [Joker Poker — Kings or Better](https://wizardofodds.com/games/video-poker/tables/joker-poker-kings-or-better/)
+- [Jacks or Better](https://wizardofodds.com/games/video-poker/tables/jacks-or-better/)
 - [Bonus Poker](https://wizardofodds.com/games/video-poker/tables/bonus-poker/)
 - [Double Bonus](https://wizardofodds.com/games/video-poker/tables/double-bonus/)
 - [Double Double Bonus](https://wizardofodds.com/games/video-poker/tables/double-double-bonus/)
