@@ -54,3 +54,15 @@ test('rank and suit matching leaves duplicate cards blank',()=>{
   }
   assert.deepEqual(readCards(img,boxes,templates),[12,25,null,null,null]);
 });
+
+test('display Joker consistently and keep the Chinese spoken alias',()=>{
+  const utterance='黑桃A 红桃十 梅花三 方片五 ';
+  assert.deepEqual(parseSpokenHand(utterance+'鬼牌'),parseSpokenHand(utterance+'Joker'));
+  assert.equal(parseSpokenHand(utterance+'Joker').hand[4],52);
+  assert.match(parseSpokenHand(utterance+'鬼牌','jacks').error,/Joker/);
+  for(const file of ['index.html','games.js','app.js','language.js','voice.js']){
+    const source=readFileSync('dist/'+file,'utf8').split('\n')
+      .filter(line=>!line.startsWith('const marker=')&&!line.startsWith('const displayTranscript=')).join('\n');
+    assert.doesNotMatch(source,/鬼牌/);
+  }
+});

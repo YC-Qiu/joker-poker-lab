@@ -17,12 +17,13 @@ let config=loadConfig();
 function persist(){profiles[currentGame]={...config,pays:[...config.pays]};try{localStorage.setItem(KEY,JSON.stringify({game:currentGame,profiles}));return true;}catch{return false;}}
 const fmt=(n,d=4)=>n.toLocaleString('zh-CN',{maximumFractionDigits:d});
 const pct=n=>(100*n).toFixed(4)+'%';
-const cardName=c=>c===52?'鬼牌':SUITS[Math.floor(c/13)]+RANKS[c%13];
-const longName=c=>c===52?'万能鬼牌':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
+const cardName=c=>c===52?'Joker':SUITS[Math.floor(c/13)]+RANKS[c%13];
+const longName=c=>c===52?'Joker':SUIT_NAMES[Math.floor(c/13)]+RANKS[c%13];
 const pairLabel=()=>currentGame==='deuces'?'三条起付':config.minPair===15?'两对起付':RANKS[config.minPair-2]+' 对起付';
 const metricName=()=>({net:'期望净收益',hit:'中奖概率',profit:'净盈利概率'})[metric];
 let listening=null,autoRecalculate=false;
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const displayTranscript=text=>text.replaceAll('鬼牌','Joker');
 function voiceStatus(text='',error=false){
   const status=$('#voice-status');
   status.textContent=text;
@@ -54,7 +55,7 @@ function applyTranscript(text){
   const parsed=parseSpokenHand(text,currentGame);
   if(!parsed.count){
     voiceStatus(parsed.error,true);
-    $('#dictation').value=text;
+    $('#dictation').value=displayTranscript(text);
     showDictation(true);
     return;
   }
@@ -79,7 +80,7 @@ function voiceFailure(code,text=''){
   listening=null;
   listenUI(false);
   voiceStatus(messages[code]||'语音识别未完成，请重试。',true);
-  $('#dictation').value=text;
+  $('#dictation').value=displayTranscript(text);
   showDictation(true);
 }
 function speak(){
@@ -94,7 +95,7 @@ function speak(){
       game:currentGame,lang:english()?'en-US':'zh-CN',
       onPreview:text=>{
         const {count}=parseSpokenHand(text,currentGame);
-        voiceStatus('已听到 '+count+' / 5　'+text);
+        voiceStatus('已听到 '+count+' / 5　'+displayTranscript(text));
       },
       onFinish:text=>{listening=null;listenUI(false);applyTranscript(text);},
       onError:voiceFailure
@@ -121,7 +122,7 @@ function cardHtml(c,i,mask=null){
   if(c===null)return `<button class="playing-card empty" data-slot="${i}" aria-label="选择第 ${i+1} 张牌">+</button>`;
   const isWild=currentGame==='deuces'&&c%13===0;
   const cls=`playing-card ${c===52?'joker':([1,3].includes(Math.floor(c/13))?'red':'')} ${isWild?'wild-card':''} ${mask!==null&&!(mask&(1<<i))?'discard':''}`;
-  const content=`<span class="rank">${c===52?'JOKER':RANKS[c%13]}</span>${suitSvg(c)}${isWild?'<span class="wild-tag">WILD</span>':''}${mask===null?'':`<span class="hold-label">${mask&(1<<i)?'保留':'换掉'}</span>`}`;
+  const content=`<span class="rank">${c===52?'Joker':RANKS[c%13]}</span>${suitSvg(c)}${isWild?'<span class="wild-tag">WILD</span>':''}${mask===null?'':`<span class="hold-label">${mask&(1<<i)?'保留':'换掉'}</span>`}`;
   const action=mask===null?'':(mask&(1<<i)?'保留，':'换掉，');
   return `<button class="${cls}" data-slot="${i}" aria-label="第 ${i+1} 张牌：${longName(c)}，${action}点击更换">${content}</button>`;
 }
@@ -142,7 +143,7 @@ function renderHand(){
   $('#calculate').textContent=worker?'正在计算…':n===5?'计算最佳留牌':'选满 5 张牌后计算';
   $('#rule-label').textContent=pairLabel()+' · 换牌一次';
   $('#game-name').textContent=game().name.toUpperCase();
-  $('#deck-label').textContent=game().deckSize+' 张牌 · '+(currentGame==='joker'?'1 张鬼牌':currentGame==='deuces'?'2 为万能牌':'无鬼牌');
+  $('#deck-label').textContent=game().deckSize+' 张牌 · '+(currentGame==='joker'?'1 张 Joker':currentGame==='deuces'?'2 为万能牌':'无 Joker');
   $('#rule-tip').textContent=game().tip+' 弃牌不放回，补牌等概率。';
 }
 for(const row of [$('#hand'),$('#best-hand')])row.onclick=e=>{

@@ -1,7 +1,7 @@
 import {GAMES} from './games.js';
 const dictionary={
   'Joker Lab 首页':'Joker Lab home','选择玩法':'Game','主导航':'Navigation','♠ 手牌':'♠ Hand','▦ 赔率':'▦ Payouts','▥ 结果':'▥ Results',
-  '53 张牌 · 1 张鬼牌':'53 cards · Joker','52 张牌 · 无鬼牌':'52 cards · No joker','52 张牌 · 2 为万能牌':'52 cards · Wild 2s',
+  '53 张牌 · 1 张 Joker':'53 cards · Joker','52 张牌 · 无 Joker':'52 cards · No Joker','52 张牌 · 2 为万能牌':'52 cards · Wild 2s',
   '输入当前手牌':'Enter your hand','语音报牌':'Voice input','取消':'Cancel','结束报牌':'Finish','文字录入':'Type cards','收起':'Hide',
   '可用键盘麦克风报牌':'Type or use keyboard dictation','黑桃A 红桃十 梅花三 方块K 黑桃五':'♠A ♥10 ♣3 ♦K ♠5','填入并计算':'Enter and calculate',
   '▦ 快速选牌':'▦ Quick pick','▣ 拍照识牌':'▣ Scan photo','试试示例牌':'Try a sample','清空手牌':'Clear hand','修改赔率':'Edit payouts',
@@ -19,12 +19,12 @@ const dictionary={
   '各种可能返还金额的加权平均，减去本局下注。数值越高，平均收益越高；负数表示平均亏损。':'Average payout minus your bet. Negative values mean an expected loss.',
   '得到任何非零赔付的机会，包含只返还本金的情况。':'Chance of any payout, including a push.',
   '本手赔付超过下注的机会。它表示赚钱的机会，不表示平均能赚多少。':'Chance of getting back more than your bet, regardless of the size of the profit.',
-  '完整比较 32 种留牌方式':'Compare all 32 holds','离线可用':'Offline ready','关闭选牌':'Close picker','花色筛选':'Suit','★ JOKER · 万能鬼牌':'★ JOKER · Wild',
+  '完整比较 32 种留牌方式':'Compare all 32 holds','离线可用':'Offline ready','关闭选牌':'Close picker','花色筛选':'Suit','★ Joker':'★ Joker',
   '核对手牌':'Check your cards','关闭照片':'Close photo','拖框圈住横排五张牌，点牌可修改。':'Drag around the row of five cards. Tap a card to correct it.',
   '重新定位':'Auto-detect','重选照片':'Choose photo','确认并计算':'Confirm and calculate','按花色选牌':'By suit','快速选牌':'Quick pick','照片读取失败，请重选。':'Unable to read photo. Try another.',
   '计算失败':'Failed','期望净收益（筹码）':'Net EV (credits)','平均返还 / 下注':'Return / bet','含返还本金的情况':'Includes pushes','返还超过本局下注':'Payout exceeds bet',
   '保留全部 5 张':'Hold all 5','全部换掉':'Discard all','保留':'Hold','换掉':'Draw','平均返还':'Return','净盈利':'Profit','中奖':'Hit',
-  '天然皇家同花顺':'Natural royal flush','皇家同花顺':'Royal flush','五条':'Five of a kind','鬼牌皇家同花顺':'Joker royal flush','万能牌皇家同花顺':'Wild royal flush',
+  '天然皇家同花顺':'Natural royal flush','皇家同花顺':'Royal flush','五条':'Five of a kind','Joker 皇家同花顺':'Joker royal flush','万能牌皇家同花顺':'Wild royal flush',
   '同花顺':'Straight flush','四条':'Four of a kind','葫芦':'Full house','同花':'Flush','顺子':'Straight','三条':'Three of a kind','两对':'Two pair','高对':'High pair','未中奖':'No win','四张 2':'Four deuces','J 对或更高':'Jacks or better',
   '四条 A':'Four aces','四条 2 / 3 / 4':'Four 2s–4s','四条 5 至 K':'Four 5s–Ks','四条 A ＋ 2 / 3 / 4':'Four aces + 2–4','四条 2～4 ＋ A / 2 / 3 / 4':'Four 2s–4s + A–4','四条 A ＋ 5 至 K':'Four aces + 5–K','四条 2～4 ＋ 5 至 K':'Four 2s–4s + 5–K',
   '示例牌已填入，点击计算最佳留牌。':'Sample loaded. Tap Find best hold.','已取消计算，手牌已保留。':'Canceled. Your hand is unchanged.',
@@ -37,11 +37,11 @@ const dictionary={
   '当前浏览器不支持直接报牌。':'Speech recognition unavailable.','语音识别未完成，请重试。':'Speech failed. Try again.',
   '请报五张牌，如黑桃 A、红桃十、梅花三、方块 K、黑桃五。':'Say five cards, for example ace of spades, ten of hearts, three of clubs, king of diamonds, five of spades.',
   '听到超过 5 张，请重新报牌。':'More than five cards. Try again.','有点数没听清，请点空位补牌。':'Unknown rank. Tap an empty slot.',
-  '当前玩法没有鬼牌，请点空位补牌。':'No joker in this game. Fill the empty slot.','鬼牌后有未识别的内容，请检查手牌。':'Unclear words after joker. Check your cards.',
+  '当前玩法没有 Joker，请点空位补牌。':'No Joker in this game. Fill the empty slot.','Joker 后有未识别的内容，请检查手牌。':'Unclear words after Joker. Check your cards.',
   '有重复牌，请点空位补牌。':'Duplicate card. Fill the empty slot.','没听清牌名，请再试一次。':'No cards recognized. Try again.'
 };
 const descriptions={
-  joker:['One joker','One wild joker in 53 cards. Kings or better by default.','The joker is fully wild. Natural and wild royal flushes pay separately.'],
+  joker:['One Joker','One wild Joker in 53 cards. Kings or better by default.','The Joker is fully wild. Natural and wild royal flushes pay separately.'],
   jacks:['Jacks or better','52 cards. Pairs of jacks or higher pay.','No wild cards. Default table 9/6.'],
   bonus:['Tiered quads','Jacks or better. Quads pay by rank, regardless of kicker.','Four aces and four 2s–4s pay extra.'],
   doubleBonus:['10/7 default','Jacks or better. Quads pay by rank. Two pair pays 1× by default.','The kicker does not affect quads. Default full house, flush and straight pay 10, 7 and 5.'],
@@ -65,7 +65,7 @@ function translate(s){
     .replace('，已选择',', selected').replace('，点击更换',', tap to change')
     .replace('，保留',', hold').replace('，换掉',', discard').replace('保留 ','Hold ')
     .replace('黑桃','Spades ').replace('红桃','Hearts ').replace('梅花','Clubs ').replace('方块','Diamonds ')
-    .replace('万能鬼牌','Joker').replace('鬼牌','Joker').replace(' 种方案并列',' tied holds')
+    .replace(' 种方案并列',' tied holds')
     .replace('三条起付','Trips or better').replace('两对起付','Two pair or better').replace(' 对起付',' or better')
     .replace('换牌一次','One draw').replace('正在枚举补牌…','Checking draws…')
     .replace('已精确枚举 ','').replace(' 个结果',' outcomes').replace(' 秒',' s').replace(/。$/,'.')

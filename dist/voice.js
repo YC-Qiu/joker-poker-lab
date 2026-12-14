@@ -36,8 +36,8 @@ export function parseSpokenHand(transcript,game='joker'){
       if(!rankIndex.has(value)){error||='有点数没听清，请点空位补牌。';continue;}
       card=suitIndex.get(token)*13+rankIndex.get(value);
     }else{
-      if(game!=='joker'){error||='当前玩法没有鬼牌，请点空位补牌。';continue;}
-      if(value){error||='鬼牌后有未识别的内容，请检查手牌。';continue;}
+      if(game!=='joker'){error||='当前玩法没有 Joker，请点空位补牌。';continue;}
+      if(value){error||='Joker 后有未识别的内容，请检查手牌。';continue;}
       card=52;
     }
     if(hand.includes(card)){error||='有重复牌，请点空位补牌。';continue;}
